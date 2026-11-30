@@ -23,6 +23,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import br.com.gpsciclismo.core.BleParsers
 import br.com.gpsciclismo.core.CadenceCalculator
+import br.com.gpsciclismo.core.CadenceSanity
 import br.com.gpsciclismo.core.Ftms
 import br.com.gpsciclismo.core.TrainerCommand
 import br.com.gpsciclismo.data.Prefs
@@ -113,6 +114,8 @@ class BleSensorManager(private val context: Context, private val prefs: Prefs) {
     private val callbacks = mutableMapOf<String, GattCallback>()
     /** Aparelhos que têm o serviço Cycling Power (preferido ao FTMS para potência). */
     private val hasCyclingPower = mutableSetOf<String>()
+    /** Aparelhos que mandam cadência pelo FTMS: nesses ela vale mais que a do Cycling Power. */
+    private val ftmsCadenceAt = mutableMapOf<String, Long>()
     private var command: TrainerCommand = TrainerCommand.None
     private var controlGranted = false
     private var active = false
@@ -183,6 +186,7 @@ class BleSensorManager(private val context: Context, private val prefs: Prefs) {
         gatts.clear()
         callbacks.clear()
         hasCyclingPower.clear()
+        ftmsCadenceAt.clear()
         command = TrainerCommand.None
         controlGranted = false
         _trainer.value = TrainerControl.OFF
@@ -416,6 +420,15 @@ class BleSensorManager(private val context: Context, private val prefs: Prefs) {
         return roles
     }
 
+    /** Grava a cadência só se for possível (0-200 rpm); senão fica o último valor bom. */
+    private fun setCadence(rpm: Int, now: Long) {
+        if (!CadenceSanity.isValid(rpm)) {
+            Log.w(TAG, "cadência impossível descartada: $rpm rpm")
+            return
+        }
+        _readings.update { it.copy(cadence = rpm, cadenceAt = now) }
+    }
+
     private fun handle(address: String, uuid: UUID, data: ByteArray) {
         val now = System.currentTimeMillis()
         val roles = roleOf(address)
@@ -425,14 +438,17 @@ class BleSensorManager(private val context: Context, private val prefs: Prefs) {
             }
             CSC_MEASUREMENT -> if (SensorKind.CADENCE in roles) BleParsers.csc(data)?.crank?.let { c ->
                 val rpm = cscCadence.update(c, now)
-                _readings.update { it.copy(cadence = rpm, cadenceAt = now) }
+                setCadence(rpm, now)
             }
             CP_MEASUREMENT -> BleParsers.cyclingPower(data)?.let { m ->
                 if (SensorKind.POWER in roles) _readings.update { it.copy(power = m.watts, powerAt = now) }
                 // Medidor de potência como fonte de cadência, se ele foi escolhido para isso.
-                if (SensorKind.CADENCE in roles && m.crank != null) {
+                // Se o mesmo aparelho (rolo) já manda cadência pelo FTMS, usa só aquela,
+                // para não misturar duas fontes do mesmo rolo.
+                val ftmsRecent = ftmsCadenceAt[address]?.let { now - it < 5000 } == true
+                if (SensorKind.CADENCE in roles && m.crank != null && !ftmsRecent) {
                     val rpm = powerCadence.update(m.crank, now)
-                    _readings.update { it.copy(cadence = rpm, cadenceAt = now) }
+                    setCadence(rpm, now)
                 }
             }
             FTMS_INDOOR_BIKE -> Ftms.indoorBikeData(data)?.let { d ->
@@ -444,7 +460,10 @@ class BleSensorManager(private val context: Context, private val prefs: Prefs) {
                     _readings.update { it.copy(power = d.power, powerAt = now) }
                 }
                 // Cadência do FTMS (muitos rolos não mandam pedivela no Cycling Power).
-                if (SensorKind.CADENCE in roles && d.cadence != null) _readings.update { it.copy(cadence = d.cadence, cadenceAt = now) }
+                if (SensorKind.CADENCE in roles && d.cadence != null) {
+                    ftmsCadenceAt[address] = now
+                    setCadence(d.cadence, now)
+                }
             }
             FTMS_CONTROL -> main.post { onControlResponse(address, data) }
         }
