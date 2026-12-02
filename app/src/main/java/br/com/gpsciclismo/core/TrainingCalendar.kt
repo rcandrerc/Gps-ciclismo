@@ -21,6 +21,11 @@ data class TrainingCalendar(
         .filter { d -> d.workout != null && d.localDate()?.isBefore(from) == false }
         .minByOrNull { it.localDate()!! }
 
+    /** Próximo teste de FTP (dia cujo treino tem bloco `ftpTest`) a partir de [from] (inclusive). */
+    fun nextFtpTest(from: LocalDate): CalendarDay? = days
+        .filter { d -> (d.workout?.ftpTestSec ?: 0) > 0 && d.localDate()?.isBefore(from) == false }
+        .minByOrNull { it.localDate()!! }
+
     companion object {
         val json = Json { ignoreUnknownKeys = true }
         fun parse(text: String): TrainingCalendar = json.decodeFromString(serializer(), text)

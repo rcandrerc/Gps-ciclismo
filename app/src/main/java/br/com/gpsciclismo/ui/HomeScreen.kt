@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.MonitorWeight
 import br.com.gpsciclismo.core.WeightLog
 import br.com.gpsciclismo.core.PlanCompliance
+import br.com.gpsciclismo.core.FtpCountdown
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.runtime.LaunchedEffect
 import java.time.Instant
@@ -217,6 +219,7 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
                 )
             }
         }
+        FtpCountdownCard(app) { nav.navigate("calendar") }
         ComplianceCard(app) { nav.navigate("calendar") }
         Button(
             onClick = { start(null) },
@@ -326,6 +329,47 @@ private fun ComplianceCard(app: GpsCiclismoApp, onClick: () -> Unit) {
                 )
             }
             Text("$rate%", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = color, style = Tabular)
+        }
+    }
+}
+
+/** Contagem regressiva para o próximo teste de FTP marcado no calendário. Some quando não há teste à frente. */
+@Composable
+private fun FtpCountdownCard(app: GpsCiclismoApp, onClick: () -> Unit) {
+    val calendar by app.calendar.calendar.collectAsStateWithLifecycle()
+    val today = LocalDate.now()
+    val c = remember(calendar, today) { FtpCountdown.of(calendar, today) } ?: return
+    val cs = MaterialTheme.colorScheme
+    val accent = when (c.urgency) {
+        2 -> Red
+        1 -> Amber
+        else -> cs.primary
+    }
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.28f), cs.surfaceContainer)))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(end = 14.dp)) {
+                Text(c.big, fontSize = if (c.daysLeft == 0) 30.sp else 44.sp, fontWeight = FontWeight.Black,
+                    color = accent, style = Tabular)
+                if (c.daysLeft > 0) Text(if (c.daysLeft == 1) "DIA" else "DIAS",
+                    style = MaterialTheme.typography.labelSmall, color = accent)
+            }
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Timer, null, Modifier.size(16.dp), tint = accent)
+                    Text("  TESTE DE FTP", style = MaterialTheme.typography.labelMedium, color = accent)
+                }
+                Text(c.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(c.detail, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
         }
     }
 }
