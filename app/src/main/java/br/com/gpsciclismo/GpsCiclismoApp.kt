@@ -6,8 +6,13 @@ import br.com.gpsciclismo.data.AppDatabase
 import br.com.gpsciclismo.data.CalendarRepository
 import br.com.gpsciclismo.data.CloudSync
 import br.com.gpsciclismo.data.Prefs
+import br.com.gpsciclismo.data.fillTrainingLoad
 import br.com.gpsciclismo.recording.RideRecorder
 import org.osmdroid.config.Configuration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class GpsCiclismoApp : Application() {
     lateinit var db: AppDatabase; private set
@@ -26,6 +31,8 @@ class GpsCiclismoApp : Application() {
         recorder = RideRecorder(this, db, prefs, sensors)
         calendar = CalendarRepository(this)
         cloud = CloudSync(this, db, prefs)
+        // NP/IF/TSS dos treinos gravados antes desta versão
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { db.fillTrainingLoad(prefs.profile.value.ftp) } }
         cloud.requestSync() // ao abrir o app: sobe o que faltou e baixa o que veio de outro aparelho
         Configuration.getInstance().userAgentValue = packageName
     }

@@ -18,6 +18,8 @@ class RideStats {
     private var cadSum = 0L; private var cadN = 0
     var maxPower = 0; private set
     var maxHr = 0; private set
+    /** Potência normalizada (NP), somada segundo a segundo. */
+    val load = TrainingLoad.Accumulator()
     /** Energia em joules (soma da potência a cada segundo). */
     var workJ = 0L; private set
 
@@ -29,6 +31,7 @@ class RideStats {
     /** Chamar uma vez por segundo de treino ativo. */
     fun tickSecond(speedKmh: Double?, power: Int?, hr: Int?, cadence: Int?) {
         if (speedKmh != null && speedKmh >= MOVING_KMH) movingSec++
+        load.add(power)
         if (power != null) {
             powerSum += power; powerN++; workJ += power
             if (power > maxPower) maxPower = power

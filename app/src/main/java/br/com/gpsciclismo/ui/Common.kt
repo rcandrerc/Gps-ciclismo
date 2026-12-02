@@ -162,5 +162,6 @@ fun fmtTime(sec: Int): String {
 }
 
 fun fmt1(v: Double): String = String.format(ptBr, "%.1f", v)
+fun fmt2(v: Double): String = String.format(ptBr, "%.2f", v)
 fun fmtKm(m: Double): String = String.format(ptBr, "%.2f", m / 1000)
 fun fmtOpt(v: Int?): String = v?.toString() ?: "--"

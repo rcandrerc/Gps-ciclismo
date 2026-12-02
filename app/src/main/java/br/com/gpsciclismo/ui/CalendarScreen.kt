@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -126,6 +127,11 @@ fun CalendarScreen(app: GpsCiclismoApp, nav: NavController) {
             }
         }
     }
+    // Carga da semana (segunda a domingo): soma do TSS dos treinos que contam em cada dia.
+    val weekTss = remember(ridesByDay) {
+        ridesByDay.entries.groupBy({ it.key.with(DayOfWeek.MONDAY) }, { it.value })
+            .mapValues { (_, l) -> l.flatten().let { rs -> WeekLoad(rs.sumOf { it.tss ?: 0 }, rs.size, rs.sumOf { it.elapsedSec }) } }
+    }
     val doneByDay = remember(ridesByDay) { ridesByDay.mapValues { (_, l) -> l.map { it.toDoneRide() } } }
     val statusOf: (LocalDate) -> DayStatus = { date ->
         PlanCompliance.status(calendar?.day(date), doneByDay[date].orEmpty(), date, today)
@@ -158,15 +164,16 @@ fun CalendarScreen(app: GpsCiclismoApp, nav: NavController) {
                 }
             }
             val grid: @Composable (Dp) -> Unit = { cellHeight ->
-                MonthGrid(month, today, selected, statusOf, cellHeight,
+                MonthGrid(month, today, selected, statusOf, { weekTss[it]?.tss }, cellHeight,
                     onPrev = { month = month.minusMonths(1) },
                     onNext = { month = month.plusMonths(1) },
                     onSelect = { selected = it })
             }
-            val detail: @Composable () -> Unit = {
+            val detail: @Composable () -> Unit = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WeekSummary(selected.with(DayOfWeek.MONDAY), weekTss[selected.with(DayOfWeek.MONDAY)])
                 DayDetail(selected, calendar?.day(selected), statusOf(selected), ridesByDay[selected].orEmpty(), profile.ftp,
                     onOpenRide = { nav.navigate("ride/$it") }, onChangeDay = { moving = it }) { plan -> start(plan) }
-            }
+            } }
             if (sideBySide) {
                 // Altura da célula calculada para o mês inteiro (até 6 semanas) caber sem rolar.
                 val cell = ((maxHeight - 140.dp) / 6).coerceIn(32.dp, 56.dp)
@@ -209,6 +216,7 @@ private fun MonthGrid(
     today: LocalDate,
     selected: LocalDate,
     statusOf: (LocalDate) -> DayStatus,
+    weekTssOf: (LocalDate) -> Int?,
     cellHeight: Dp,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -229,6 +237,8 @@ private fun MonthGrid(
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Text("TSS", Modifier.width(WEEK_COL), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val first = month.atDay(1)
         val offset = first.dayOfWeek.value - DayOfWeek.MONDAY.value
@@ -245,6 +255,14 @@ private fun MonthGrid(
                         DayCell(date, statusOf(date), date == today, date == selected, Modifier.weight(1f).height(cellHeight)) { onSelect(date) }
                     }
                 }
+                // Carga da semana na ponta da linha (vazio se não pedalou).
+                val monday = first.plusDays((w * 7 - offset).toLong()).with(DayOfWeek.MONDAY)
+                Box(Modifier.width(WEEK_COL).height(cellHeight), contentAlignment = Alignment.Center) {
+                    weekTssOf(monday)?.takeIf { it > 0 }?.let {
+                        Text("$it", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
         }
         // Legenda em duas linhas para caber no celular em pé.
@@ -257,6 +275,28 @@ private fun MonthGrid(
             Legend(MaterialTheme.colorScheme.primary, "A fazer")
             Legend(Gray, "Descanso")
             Legend(Green, "Pedal extra")
+        }
+    }
+}
+
+private val WEEK_COL = 36.dp
+
+/** Soma da semana: TSS, quantos treinos e tempo total. */
+data class WeekLoad(val tss: Int, val rides: Int, val sec: Int)
+
+@Composable
+private fun WeekSummary(monday: LocalDate, load: WeekLoad?) {
+    Card {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Semana de ${monday.format(dayShort)} a ${monday.plusDays(6).format(dayShort)}",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (load == null || load.rides == 0) {
+                Text("Nenhum treino feito nesta semana ainda.")
+            } else {
+                Text("TSS ${load.tss}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${load.rides} treino${if (load.rides > 1) "s" else ""} · ${fmtTime(load.sec)}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -359,6 +399,9 @@ private fun DoneRideCard(r: RideEntity, planned: LocalDate, onChangeDay: () -> U
                 buildString {
                     append(fmtTime(r.elapsedSec))
                     if (r.avgPower > 0) append(" · ${r.avgPower} W médios (máx ${r.maxPower})")
+                    r.np?.let { append(" · NP $it W") }
+                    r.intensityFactor?.let { append(" · IF ${fmt2(it)}") }
+                    r.tss?.let { append(" · TSS $it") }
                     if (r.avgHr > 0) append(" · FC ${r.avgHr} bpm")
                     if (r.avgCadence > 0) append(" · ${r.avgCadence} rpm")
                     if (r.distanceM > 50) append(" · ${fmtKm(r.distanceM)} km")
