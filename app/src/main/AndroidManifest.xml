@@ -69,6 +69,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="gpsciclismo" android:host="auth" />
             </intent-filter>
+            <!-- Volta da autorização do Strava (gpsciclismo://strava?code=...) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gpsciclismo" android:host="strava" />
+            </intent-filter>
         </activity>
 
         <service

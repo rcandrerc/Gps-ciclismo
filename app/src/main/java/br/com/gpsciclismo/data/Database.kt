@@ -150,6 +150,9 @@ interface RideDao {
     @Query("SELECT * FROM RideEntity WHERE id = :id")
     suspend fun ride(id: Long): RideEntity?
 
+    @Query("SELECT * FROM RideEntity WHERE uuid = :uuid")
+    suspend fun byUuid(uuid: String): RideEntity?
+
     @Query("SELECT * FROM RidePointEntity WHERE rideId = :rideId ORDER BY time")
     suspend fun points(rideId: Long): List<RidePointEntity>
 

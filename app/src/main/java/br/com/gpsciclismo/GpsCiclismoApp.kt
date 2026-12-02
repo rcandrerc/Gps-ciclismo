@@ -6,6 +6,7 @@ import br.com.gpsciclismo.data.AppDatabase
 import br.com.gpsciclismo.data.CalendarRepository
 import br.com.gpsciclismo.data.CloudSync
 import br.com.gpsciclismo.data.Prefs
+import br.com.gpsciclismo.data.StravaSync
 import br.com.gpsciclismo.data.fillTrainingLoad
 import br.com.gpsciclismo.recording.RideRecorder
 import org.osmdroid.config.Configuration
@@ -21,6 +22,7 @@ class GpsCiclismoApp : Application() {
     lateinit var recorder: RideRecorder; private set
     lateinit var calendar: CalendarRepository; private set
     lateinit var cloud: CloudSync; private set
+    lateinit var strava: StravaSync; private set
 
     override fun onCreate() {
         super.onCreate()
@@ -30,10 +32,12 @@ class GpsCiclismoApp : Application() {
         sensors = BleSensorManager(this, prefs)
         recorder = RideRecorder(this, db, prefs, sensors)
         calendar = CalendarRepository(this)
-        cloud = CloudSync(this, db, prefs)
+        strava = StravaSync(this, db)
+        cloud = CloudSync(this, db, prefs, strava)
         // NP/IF/TSS dos treinos gravados antes desta versão
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { db.fillTrainingLoad(prefs.profile.value.ftp) } }
         cloud.requestSync() // ao abrir o app: sobe o que faltou e baixa o que veio de outro aparelho
+        strava.processQueue() // treino que terminou sem internet sobe agora
         Configuration.getInstance().userAgentValue = packageName
     }
 

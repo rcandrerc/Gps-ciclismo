@@ -76,12 +76,24 @@ class MainActivity : ComponentActivity() {
     /** Volta da página de login com Google: gpsciclismo://auth?rt=...&s=... */
     private fun handleLogin(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (uri.scheme != "gpsciclismo" || uri.host != "auth") return
+        if (uri.scheme != "gpsciclismo") return
+        if (uri.host == "strava") { handleStrava(intent, uri); return }
+        if (uri.host != "auth") return
         setIntent(Intent(intent).setData(null)) // não processa de novo ao girar a tela
         val app = application as GpsCiclismoApp
         lifecycleScope.launch {
             val err = app.cloud.completeGoogleLogin(uri)
             Toast.makeText(this@MainActivity, err ?: "Conectado! Sincronizando os treinos…", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Volta da autorização do Strava: gpsciclismo://strava?code=...&state=... */
+    private fun handleStrava(intent: Intent, uri: android.net.Uri) {
+        setIntent(Intent(intent).setData(null))
+        val app = application as GpsCiclismoApp
+        lifecycleScope.launch {
+            val err = app.strava.completeAuth(uri)
+            Toast.makeText(this@MainActivity, err ?: "Strava conectado! Os próximos treinos sobem sozinhos.", Toast.LENGTH_LONG).show()
         }
     }
 }

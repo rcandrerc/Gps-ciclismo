@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import br.com.gpsciclismo.core.FtpTestTracker
+import br.com.gpsciclismo.data.FitFile
 import br.com.gpsciclismo.data.RideExport
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -167,6 +168,16 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
                 Metric("Cadência", r.avgCadence.toString(), "rpm", Modifier.weight(1f))
             }
             Metric("Calorias", r.kcal.toString(), "kcal (aprox.)", Modifier.fillMaxWidth())
+            if (points.isNotEmpty()) StravaRideButton(app.strava, r.id, r.uuid)
+            OutlinedButton(
+                onClick = { runCatching { FitFile.share(context, r, points) } },
+                enabled = points.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Icon(Icons.Filled.Share, null); Text("  Arquivo FIT (Strava, Garmin, amigos)") }
+            Text(
+                "O arquivo .FIT abre no Strava (strava.com/upload), Garmin Connect, TrainingPeaks e Intervals.icu. Serve para enviar à mão ou mandar para um amigo.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedButton(
                 onClick = { runCatching { RideExport.share(context, r, points) } },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
