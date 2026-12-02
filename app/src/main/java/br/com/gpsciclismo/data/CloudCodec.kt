@@ -79,6 +79,9 @@ object CloudCodec {
         "testAvgPower" to int(r.testAvgPower),
         "testSec" to int(r.testSec),
         "planDate" to str(r.planDate),
+        "np" to int(r.np),
+        "intensityFactor" to dbl(r.intensityFactor),
+        "tss" to int(r.tss),
         "pointCount" to int(pointCount),
         "pointChunks" to int(chunks),
     )
@@ -110,6 +113,9 @@ object CloudCodec {
             testSec = f.getInt("testSec"),
             syncedAt = syncedAt,
             planDate = f.getStr("planDate"),
+            np = f.getInt("np"),
+            intensityFactor = f.getDouble("intensityFactor"),
+            tss = f.getInt("tss"),
         )
     }
 

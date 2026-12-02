@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import br.com.gpsciclismo.GpsCiclismoApp
 import br.com.gpsciclismo.core.WorkoutScore
+import br.com.gpsciclismo.core.TrainingLoad
 import br.com.gpsciclismo.data.RideEntity
 import br.com.gpsciclismo.data.RidePointEntity
 import kotlinx.coroutines.launch
@@ -91,6 +92,7 @@ fun HistoryScreen(app: GpsCiclismoApp, nav: NavController) {
                         Text(
                             "${fmtKm(r.distanceM)} km · ${fmtTime(r.elapsedSec)} · ${fmt1(r.avgSpeedKmh)} km/h" +
                                 (if (r.avgPower > 0) " · ${r.avgPower} W" else "") +
+                                (r.tss?.let { " · TSS $it" } ?: "") +
                                 (if (r.avgHr > 0) " · ${r.avgHr} bpm" else ""),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -146,6 +148,19 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
                 Metric("Pot. média", r.avgPower.toString(),
                     if (weight > 0 && r.avgPower > 0) "W · ${fmt1(r.avgPower / weight)} W/kg" else "W", Modifier.weight(1f))
                 Metric("Pot. máxima", r.maxPower.toString(), "W", Modifier.weight(1f))
+            }
+            r.np?.let { np ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Metric("NP", np.toString(), "W normalizada", Modifier.weight(1f))
+                    Metric("IF", r.intensityFactor?.let { fmt2(it) } ?: "--",
+                        r.intensityFactor?.let { TrainingLoad.intensityLabel(it) } ?: "sem FTP", Modifier.weight(1f))
+                    Metric("TSS", r.tss?.toString() ?: "--", "carga", Modifier.weight(1f))
+                }
+                Text(
+                    "NP: a média \"real\" de um treino com variação. IF: NP dividida pelo FTP de ${r.ftpUsed ?: app.prefs.profile.value.ftp} W " +
+                        "(0,75 leve, 0,85–0,95 limiar). TSS: intensidade × tempo; 1 hora no FTP = 100.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Metric("FC média", r.avgHr.toString(), "máx ${r.maxHr} bpm", Modifier.weight(1f))

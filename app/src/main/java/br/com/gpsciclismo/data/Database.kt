@@ -54,6 +54,10 @@ data class RideEntity(
      * (ex.: treino de 25 feito em 26). Null = automático.
      */
     val planDate: String? = null,
+    /** Potência normalizada (W), fator de intensidade (NP/FTP) e TSS. Null sem potência. */
+    val np: Int? = null,
+    val intensityFactor: Double? = null,
+    val tss: Int? = null,
 )
 
 @Entity(
@@ -179,6 +183,17 @@ interface RideDao {
 
     @Query("SELECT uuid FROM RideEntity")
     suspend fun uuids(): List<String>
+
+    /** Treinos com potência gravados antes do cálculo de NP/TSS (ou vindos de versão antiga). */
+    @Query("SELECT * FROM RideEntity WHERE endedAt IS NOT NULL AND np IS NULL AND avgPower > 0")
+    suspend fun withoutLoad(): List<RideEntity>
+
+    @Query("SELECT power FROM RidePointEntity WHERE rideId = :rideId ORDER BY time")
+    suspend fun powers(rideId: Long): List<Int?>
+
+    /** Só local: não sobe de novo (cada aparelho calcula o dele). */
+    @Query("UPDATE RideEntity SET np = :np, intensityFactor = :intensityFactor, tss = :tss WHERE id = :id")
+    suspend fun setLoad(id: Long, np: Int, intensityFactor: Double?, tss: Int?)
 }
 
 @Dao
@@ -197,7 +212,7 @@ interface WorkoutDao {
 
 @Database(
     entities = [RideEntity::class, RidePointEntity::class, WorkoutEntity::class, WeightEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -208,7 +223,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "gps-ciclismo.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
 
         /** Versão 2: nota/aproveitamento do treino. Mantém o histórico. */
@@ -240,6 +255,15 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE RideEntity ADD COLUMN planDate TEXT")
+            }
+        }
+
+        /** Versão 7: carga do treino (NP, IF e TSS). */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE RideEntity ADD COLUMN np INTEGER")
+                db.execSQL("ALTER TABLE RideEntity ADD COLUMN intensityFactor REAL")
+                db.execSQL("ALTER TABLE RideEntity ADD COLUMN tss INTEGER")
             }
         }
 
