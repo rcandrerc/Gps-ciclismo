@@ -7,8 +7,13 @@ import br.com.gpsciclismo.data.CalendarRepository
 import br.com.gpsciclismo.data.CloudSync
 import br.com.gpsciclismo.data.Prefs
 import br.com.gpsciclismo.data.StravaSync
+import br.com.gpsciclismo.data.fillTrainingLoad
 import br.com.gpsciclismo.recording.RideRecorder
 import org.osmdroid.config.Configuration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class GpsCiclismoApp : Application() {
     lateinit var db: AppDatabase; private set
@@ -29,6 +34,8 @@ class GpsCiclismoApp : Application() {
         calendar = CalendarRepository(this)
         strava = StravaSync(this, db)
         cloud = CloudSync(this, db, prefs, strava)
+        // NP/IF/TSS dos treinos gravados antes desta versão
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { db.fillTrainingLoad(prefs.profile.value.ftp) } }
         cloud.requestSync() // ao abrir o app: sobe o que faltou e baixa o que veio de outro aparelho
         strava.processQueue() // treino que terminou sem internet sobe agora
         Configuration.getInstance().userAgentValue = packageName

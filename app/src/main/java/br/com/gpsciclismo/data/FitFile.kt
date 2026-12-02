@@ -131,7 +131,7 @@ object FitFile {
         w.define(4, MSG_SESSION, listOf(
             253 to UINT32, 0 to ENUM, 1 to ENUM, 2 to UINT32, 5 to ENUM, 6 to ENUM, 7 to UINT32, 8 to UINT32,
             9 to UINT32, 11 to UINT16, 14 to UINT16, 15 to UINT16, 16 to UINT8, 17 to UINT8, 18 to UINT8,
-            20 to UINT16, 21 to UINT16, 25 to UINT16, 26 to UINT16,
+            20 to UINT16, 21 to UINT16, 25 to UINT16, 26 to UINT16, 34 to UINT16, 35 to UINT16, 36 to UINT16,
         ))
         w.data(4) {
             time(end); enum(8); enum(1); time(start)
@@ -143,6 +143,9 @@ object FitFile {
             u8(ride.avgHr.takeIf { it > 0 }); u8(ride.maxHr.takeIf { it > 0 }); u8(ride.avgCadence.takeIf { it > 0 })
             u16(ride.avgPower.takeIf { it > 0 }); u16(ride.maxPower.takeIf { it > 0 })
             u16(0); u16(maxOf(1, laps.size))
+            u16(ride.np?.takeIf { it > 0 }) // NP
+            u16(ride.tss?.let { it * 10 }?.coerceAtMost(0xFFFE)) // TSS (escala 10)
+            u16(ride.intensityFactor?.let { (it * 1000).roundToInt().coerceIn(0, 0xFFFE) }) // IF (escala 1000)
         }
 
         // activity

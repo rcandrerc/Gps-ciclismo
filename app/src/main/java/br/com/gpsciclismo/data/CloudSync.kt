@@ -301,6 +301,9 @@ class CloudSync(
             }
         }
 
+        // Treinos que chegaram de um aparelho com versão antiga: calcula NP/IF/TSS aqui.
+        if (received > 0) runCatching { db.fillTrainingLoad(prefs.profile.value.ftp) }
+
         // 5) Pesagens: a foto tirada no celular aparece no tablet (e vice-versa).
         syncWeights(userPath)
 

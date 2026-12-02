@@ -13,6 +13,7 @@ import br.com.gpsciclismo.core.FtpTestTracker
 import br.com.gpsciclismo.core.PowerCoach
 import br.com.gpsciclismo.core.VirtualSpeed
 import br.com.gpsciclismo.core.RideStats
+import br.com.gpsciclismo.core.TrainingLoad
 import br.com.gpsciclismo.core.RollingAverage
 import br.com.gpsciclismo.core.WorkoutPlan
 import br.com.gpsciclismo.data.AppDatabase
@@ -295,6 +296,8 @@ class RideRecorder(
         val weight = prefs.profile.value.weightKg
         val kcal = if (stats.workJ > 0) RideStats.kcalFromWork(stats.workJ)
         else (weight * 8.0 * cur.elapsedSec / 3600.0).toInt() // estimativa sem potência (MET ~8)
+        val np = stats.load.np
+        val tss = np?.let { TrainingLoad.tss(cur.elapsedSec, it, ftpUsed) }
         withContext(Dispatchers.IO) {
             flush()
             db.rides().ride(rideId)?.let {
@@ -314,6 +317,9 @@ class RideRecorder(
                     adherencePct = score.pct,
                     testAvgPower = ftpTest.avg.takeIf { ftpTest.sec >= FtpTestTracker.MIN_SEC },
                     testSec = ftpTest.sec.takeIf { it > 0 },
+                    np = np,
+                    intensityFactor = np?.let { TrainingLoad.intensityFactor(it, ftpUsed) },
+                    tss = tss,
                 ))
             }
         }
@@ -328,7 +334,8 @@ class RideRecorder(
                     else -> "Bom treino$n."
                 }
         } ?: ""
-        voice?.speak("Treino salvo. ${summaryText()}$grade")
+        val load = tss?.let { " Carga do treino: TSS $it." } ?: ""
+        voice?.speak("Treino salvo. ${summaryText()}$load$grade")
         val v = voice
         scope.launch { delay(15_000); v?.shutdown() }
         voice = null
