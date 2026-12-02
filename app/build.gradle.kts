@@ -27,6 +27,9 @@ android {
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${fbProject.trim()}\"")
         // Página de login com Google (GitHub Pages, pasta docs/ do repositório).
         buildConfigField("String", "LOGIN_PAGE_URL", "\"https://rcandrerc.github.io/Gps-ciclismo/login.html\"")
+        // Volta da autorização do Strava (docs/strava.html). No app do Strava, o
+        // "Authorization Callback Domain" tem que ser rcandrerc.github.io.
+        buildConfigField("String", "STRAVA_REDIRECT_URL", "\"https://rcandrerc.github.io/Gps-ciclismo/strava.html\"")
         buildConfigField("String", "UPDATE_BASE_URL", "\"https://github.com/rcandrerc/Gps-ciclismo/releases/download/ultima-versao\"")
     }
 

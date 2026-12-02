@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS Ciclismo · Strava</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #0B0F14; color: #E6EBF0; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 360px; padding: 24px 16px; text-align: center; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { color: #94A0AC; margin: 8px 0 20px; }
+  a.btn { display: block; box-sizing: border-box; padding: 14px; border-radius: 12px; font-size: 17px; font-weight: 600;
+          text-decoration: none; background: #FC4C02; color: #fff; margin-top: 12px; }
+  .err { color: #FF5C5C; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GPS Ciclismo + Strava</h1>
+  <p id="msg">Voltando para o app…</p>
+  <a id="back" class="btn" hidden>Voltar para o app</a>
+</main>
+<script>
+  // O Strava manda para cá depois da autorização (?code=...&state=...&scope=... ou ?error=...).
+  // A página só repassa tudo para o app; quem troca o código pela conexão é o próprio app.
+  const q = new URLSearchParams(location.search);
+  const msg = document.getElementById("msg"), back = document.getElementById("back");
+  if (!q.get("code") && !q.get("error")) {
+    msg.textContent = "Abra esta página pelo app (Perfil > Strava > Conectar ao Strava).";
+    msg.className = "err";
+  } else {
+    const link = "gpsciclismo://strava?" + q.toString();
+    msg.textContent = q.get("error") ? "Autorização cancelada. Volte para o app." : "Autorizado! Toque para voltar ao app.";
+    back.href = link;
+    back.hidden = false;
+    location.href = link;
+  }
+</script>
+</body>
+</html>

@@ -84,6 +84,7 @@ fun ProfileScreen(app: GpsCiclismoApp, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CloudAccountCard(app.cloud)
+            StravaCard(app.strava)
             Text("Atleta", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(name, { name = it }, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -335,7 +335,11 @@ class RideRecorder(
         coach = null
         _live.value = LiveRide()
         context.stopService(Intent(context, RideService::class.java))
-        (context.applicationContext as? GpsCiclismoApp)?.cloud?.requestSync() // sobe o treino para a nuvem
+        (context.applicationContext as? GpsCiclismoApp)?.let { app ->
+            app.cloud.requestSync() // sobe o treino para a nuvem
+            if (cur.elapsedSec >= 60) withContext(Dispatchers.IO) { app.db.rides().ride(rideId)?.uuid }
+                ?.let { app.strava.onRideFinished(it) } // e para o Strava, se estiver conectado
+        }
         return rideId
     }
 

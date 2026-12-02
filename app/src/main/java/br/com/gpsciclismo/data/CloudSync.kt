@@ -7,6 +7,7 @@ import br.com.gpsciclismo.BuildConfig
 import br.com.gpsciclismo.data.CloudCodec.getBool
 import br.com.gpsciclismo.data.CloudCodec.getBytes
 import br.com.gpsciclismo.data.CloudCodec.getInt
+import br.com.gpsciclismo.data.CloudCodec.getLong
 import br.com.gpsciclismo.data.CloudCodec.getStr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,10 @@ data class CloudState(
  * Os treinos continuam salvos no aparelho (funciona sem internet no pedal);
  * quando há conta e internet, os treinos novos sobem e os que vieram de outro aparelho descem.
  */
-class CloudSync(private val context: Context, private val db: AppDatabase, private val prefs: Prefs) {
+class CloudSync(
+    private val context: Context, private val db: AppDatabase, private val prefs: Prefs,
+    private val strava: StravaSync,
+) {
     private val apiKey = BuildConfig.FIREBASE_API_KEY
     private val projectId = BuildConfig.FIREBASE_PROJECT_ID
     /** False quando o APK foi gerado sem a configuração do Firebase. */
@@ -72,6 +76,7 @@ class CloudSync(private val context: Context, private val db: AppDatabase, priva
 
     init {
         prefs.onProfileChanged = { requestSync() }
+        strava.onAppChanged = { requestSync() }
     }
 
     // ------------------------------------------------------------------ conta
@@ -228,6 +233,9 @@ class CloudSync(private val context: Context, private val db: AppDatabase, priva
             commit(listOf(update(userPath, CloudCodec.profileFields(prefs.profile.value, localAt))))
         }
 
+        // 1b) App do Strava (Client ID/Secret): digitado num aparelho, aparece no outro.
+        syncStravaApp("$userPath/settings/strava")
+
         // 2) Treinos apagados neste aparelho.
         val pending = sp.getStringSet("pendingDeletes", emptySet())!!.toSet()
         for (uuid in pending) {
@@ -302,6 +310,21 @@ class CloudSync(private val context: Context, private val db: AppDatabase, priva
             if (removed > 0) add("$removed apagado${if (removed > 1) "s" else ""}")
         }
         return if (parts.isEmpty()) "Tudo em dia." else "Sincronizado: ${parts.joinToString(", ")}."
+    }
+
+    private fun syncStravaApp(path: String) {
+        val f = getDoc(path)?.let { CloudCodec.fieldsOf(it) }
+        val remoteAt = f?.getLong("updatedAt") ?: -1L
+        val localAt = strava.appUpdatedAt
+        if (f != null && remoteAt > localAt) {
+            strava.applyRemoteApp(f.getStr("clientId") ?: "", f.getStr("clientSecret") ?: "", remoteAt)
+        } else if (localAt > 0 && localAt > remoteAt) {
+            commit(listOf(update(path, mapOf(
+                "clientId" to CloudCodec.str(strava.clientId),
+                "clientSecret" to CloudCodec.str(strava.clientSecret),
+                "updatedAt" to CloudCodec.int(localAt),
+            ))))
+        }
     }
 
     private suspend fun syncWeights(userPath: String) {
