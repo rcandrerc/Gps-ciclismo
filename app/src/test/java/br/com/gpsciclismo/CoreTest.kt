@@ -2,12 +2,14 @@ package br.com.gpsciclismo
 
 import br.com.gpsciclismo.core.BleParsers
 import br.com.gpsciclismo.core.CadenceCalculator
+import br.com.gpsciclismo.core.CadenceSanity
 import br.com.gpsciclismo.core.CogganZones
 import br.com.gpsciclismo.core.PowerCoach
 import br.com.gpsciclismo.core.PowerTarget
 import br.com.gpsciclismo.core.WorkoutBlock
 import br.com.gpsciclismo.core.WorkoutPlan
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +42,23 @@ class CoreTest {
         // 1 volta em 1024/1024 s = 60 rpm, com estouro dos dois contadores
         val rpm = c.update(BleParsers.CrankData(0, (65000 + 1024) and 0xFFFF), 1000)
         assertEquals(60, rpm)
+    }
+
+    @Test fun cadenceIgnoresImpossibleJump() {
+        val c = CadenceCalculator()
+        c.update(BleParsers.CrankData(10, 0), 0)
+        assertEquals(90, c.update(BleParsers.CrankData(13, 2048), 2000)) // 3 voltas em 2 s
+        // 1 volta em 100/1024 s daria ~614 rpm: descarta e segura 90
+        assertEquals(90, c.update(BleParsers.CrankData(14, 2148), 2100))
+    }
+
+    @Test fun cadenceSanityLimits() {
+        assertTrue(CadenceSanity.isValid(0))
+        assertTrue(CadenceSanity.isValid(120))
+        assertTrue(CadenceSanity.isValid(200))
+        assertFalse(CadenceSanity.isValid(201))
+        assertFalse(CadenceSanity.isValid(650))
+        assertFalse(CadenceSanity.isValid(null))
     }
 
     @Test fun cogganZones() {

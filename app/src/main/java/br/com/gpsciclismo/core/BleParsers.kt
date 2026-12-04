@@ -89,7 +89,7 @@ class CadenceCalculator(private val stopAfterMs: Long = 3000) {
         }
         lastChangeAtMs = nowMs
         val rpm = revs * 60.0 * 1024.0 / time
-        lastRpm = if (rpm > 250) lastRpm else rpm.toInt()
+        lastRpm = if (CadenceSanity.isValid(rpm.toInt())) rpm.toInt() else lastRpm
         return lastRpm
     }
 
@@ -97,4 +97,15 @@ class CadenceCalculator(private val stopAfterMs: Long = 3000) {
         last = null
         lastRpm = 0
     }
+}
+
+/**
+ * Cadência humana fica bem abaixo de 200 rpm. Valores acima disso são
+ * leitura errada do sensor ou do rolo (pacote truncado, contador estourado,
+ * campo trocado) e são descartados: a tela segura o último valor bom.
+ */
+object CadenceSanity {
+    const val MAX_RPM = 200
+
+    fun isValid(rpm: Int?): Boolean = rpm != null && rpm in 0..MAX_RPM
 }
