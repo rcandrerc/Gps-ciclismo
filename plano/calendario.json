@@ -1886,14 +1886,9 @@
   },
   {
    "date": "2026-12-09",
-   "title": "Descanso",
-   "notes": "Dia livre. Dormir bem também é treino."
-  },
-  {
-   "date": "2026-12-10",
    "title": "Sweet spot com força: Z3 em 65 rpm (46 min)",
    "where": "rolo",
-   "notes": "Bloco 1: força 6 min a 170 W em 65 rpm. Bloco 2: sweet spot 8 min a 185 W. Bloco 3: 5x 30 s a 225 W em 105 rpm. Bloco 4: pirâmide de cadência 85/95/105/95 rpm a 178 W.",
+   "notes": "Era da quinta 10. Dia seguido do VO2, mas é um treino moderado (força em Z3 e sweet spot); se as pernas pesarem, use o -10 W. Bloco 1: força 6 min a 170 W em 65 rpm. Bloco 2: sweet spot 8 min a 185 W. Bloco 3: 5x 30 s a 225 W em 105 rpm. Bloco 4: pirâmide de cadência 85/95/105/95 rpm a 178 W.",
    "workout": {
     "name": "Sweet spot com força: Z3 em 65 rpm (46 min)",
     "blocks": [
@@ -2117,10 +2112,15 @@
    }
   },
   {
+   "date": "2026-12-10",
+   "title": "Descanso",
+   "notes": "Folga para chegar inteiro no treino mais forte da semana amanhã."
+  },
+  {
    "date": "2026-12-11",
    "title": "Limiar dinâmico longo: 4 formatos e final forte (52 min)",
    "where": "rolo",
-   "notes": "Semana 3 de 3: a mais forte. Veio do sábado 12 por causa da viagem; dia seguido do sweet spot de quinta, e depois são 4 dias de folga. Bloco 1: sweet spot 8 min a 186 W. Bloco 2: over-under 3x (2 min a 195 W + 1 min a 215 W). Bloco 3: 7x 30 s a 240 W em 100 rpm. Bloco 4: 4 min a 200 W + 1 min a 215 W.",
+   "notes": "Semana 3 de 3: a mais forte (era do sábado 12, por causa da viagem). Bloco 1: sweet spot 8 min a 186 W. Bloco 2: over-under 3x (2 min a 195 W + 1 min a 215 W). Bloco 3: 7x 30 s a 240 W em 100 rpm. Bloco 4: 4 min a 200 W + 1 min a 215 W.",
    "workout": {
     "name": "Limiar dinâmico longo: 4 formatos e final forte (52 min)",
     "blocks": [
@@ -2402,25 +2402,33 @@
   },
   {
    "date": "2026-12-12",
-   "title": "Viagem: sem treino"
+   "title": "Viagem: MTB leve (opcional)",
+   "where": "rua",
+   "notes": "Opcional. Pedal leve de MTB, no máximo 1h a 1h30, conversando, subidas em giro leve sem forçar (Z1-Z2). Conta como base; nada de esforço forte."
   },
   {
    "date": "2026-12-13",
-   "title": "Viagem: sem treino"
+   "title": "Viagem: MTB leve (opcional)",
+   "where": "rua",
+   "notes": "Opcional. Pedal leve de MTB, no máximo 1h a 1h30, conversando, subidas em giro leve sem forçar (Z1-Z2). Conta como base; nada de esforço forte."
   },
   {
    "date": "2026-12-14",
-   "title": "Viagem: sem treino"
+   "title": "Viagem: MTB leve (opcional)",
+   "where": "rua",
+   "notes": "Opcional. Pedal leve de MTB, no máximo 1h a 1h30, conversando, subidas em giro leve sem forçar (Z1-Z2). Conta como base; nada de esforço forte."
   },
   {
    "date": "2026-12-15",
-   "title": "Viagem: sem treino"
+   "title": "Volta da viagem: descanso ou MTB leve",
+   "where": "rua",
+   "notes": "Dia da volta. Se der, MTB ou giro leve curto; se não, descansa."
   },
   {
    "date": "2026-12-16",
    "title": "Limiar contínuo: 12 min, 30/30 e escada final (48 min)",
    "where": "rolo",
-   "notes": "Volta da viagem (era da terça 15). Bloco 1: 12 min a 195 W mudando a cadência (85, 95, 90 rpm). Bloco 2: 6x 30 s a 240 W em 100 rpm. Bloco 3: força 3 min a 180 W em 65 rpm. Bloco 4: escada 200/210/215 W (90 s cada).",
+   "notes": "Primeiro treino depois da viagem (era da terça 15). Bloco 1: 12 min a 195 W mudando a cadência (85, 95, 90 rpm). Bloco 2: 6x 30 s a 240 W em 100 rpm. Bloco 3: força 3 min a 180 W em 65 rpm. Bloco 4: escada 200/210/215 W (90 s cada).",
    "workout": {
     "name": "Limiar contínuo: 12 min, 30/30 e escada final (48 min)",
     "blocks": [
@@ -2671,6 +2679,92 @@
   },
   {
    "date": "2026-12-17",
+   "title": "Z2 solto: recuperação com cadência variada (41 min)",
+   "where": "rolo",
+   "notes": "Recuperação ativa entre os dois treinos fortes (era da segunda 14). Z2 a 135-145 W com cadência mudando de 85 a 100 rpm. Sem nada forte.",
+   "workout": {
+    "name": "Z2 solto: recuperação com cadência variada (41 min)",
+    "blocks": [
+     {
+      "durationSec": 180,
+      "target": {
+       "type": "zone",
+       "zone": 1
+      },
+      "note": "Treino leve de recuperação.",
+      "cadence": 85
+     },
+     {
+      "durationSec": 480,
+      "target": {
+       "type": "watts",
+       "watts": 135
+      },
+      "cadence": 90
+     },
+     {
+      "durationSec": 180,
+      "target": {
+       "type": "watts",
+       "watts": 140
+      },
+      "note": "Cadência um pouco mais alta.",
+      "cadence": 100
+     },
+     {
+      "durationSec": 480,
+      "target": {
+       "type": "watts",
+       "watts": 145
+      },
+      "cadence": 90
+     },
+     {
+      "durationSec": 180,
+      "target": {
+       "type": "watts",
+       "watts": 145
+      },
+      "note": "Cadência mais baixa, sem forçar.",
+      "cadence": 85
+     },
+     {
+      "durationSec": 480,
+      "target": {
+       "type": "watts",
+       "watts": 140
+      },
+      "cadence": 90
+     },
+     {
+      "durationSec": 180,
+      "target": {
+       "type": "watts",
+       "watts": 140
+      },
+      "cadence": 100
+     },
+     {
+      "durationSec": 180,
+      "target": {
+       "type": "watts",
+       "watts": 125
+      },
+      "cadence": 85
+     },
+     {
+      "durationSec": 120,
+      "target": {
+       "type": "zone",
+       "zone": 1
+      },
+      "cadence": 85
+     }
+    ]
+   }
+  },
+  {
+   "date": "2026-12-18",
    "title": "Sweet spot e força: último treino de carga (44 min)",
    "where": "rolo",
    "notes": "Último treino de carga, um pouco mais contido. Bloco 1: força 6 min a 172 W em 65 rpm. Bloco 2: sweet spot 8 min a 186 W com 30 s a 220 W no meio. Bloco 3: 4x 40 s a 230 W / 20 s leve. Bloco 4: 3 min a 195 W.",
@@ -2874,95 +2968,9 @@
    }
   },
   {
-   "date": "2026-12-18",
-   "title": "Z2 solto: recuperação com cadência variada (41 min)",
-   "where": "rolo",
-   "notes": "Recuperação ativa depois de dois dias fortes (era da segunda 14). Z2 a 135-145 W com cadência mudando de 85 a 100 rpm. Sem nada forte.",
-   "workout": {
-    "name": "Z2 solto: recuperação com cadência variada (41 min)",
-    "blocks": [
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "zone",
-       "zone": 1
-      },
-      "note": "Treino leve de recuperação.",
-      "cadence": 85
-     },
-     {
-      "durationSec": 480,
-      "target": {
-       "type": "watts",
-       "watts": 135
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "note": "Cadência um pouco mais alta.",
-      "cadence": 100
-     },
-     {
-      "durationSec": 480,
-      "target": {
-       "type": "watts",
-       "watts": 145
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 145
-      },
-      "note": "Cadência mais baixa, sem forçar.",
-      "cadence": 85
-     },
-     {
-      "durationSec": 480,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 100
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 125
-      },
-      "cadence": 85
-     },
-     {
-      "durationSec": 120,
-      "target": {
-       "type": "zone",
-       "zone": 1
-      },
-      "cadence": 85
-     }
-    ]
-   }
-  },
-  {
    "date": "2026-12-19",
    "title": "Descanso",
-   "notes": "Dia livre. Dormir bem também é treino."
+   "notes": "Começo da descarga antes do teste."
   },
   {
    "date": "2026-12-20",
