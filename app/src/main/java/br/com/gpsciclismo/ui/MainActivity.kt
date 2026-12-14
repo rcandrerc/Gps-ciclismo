@@ -9,6 +9,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
@@ -20,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -44,7 +47,10 @@ class MainActivity : ComponentActivity() {
                     }
                     val start = remember { if (app.recorder.live.value.status == RecStatus.IDLE) "home" else "live" }
                     UpdatePrompt(enabled = live.status == RecStatus.IDLE)
-                    NavHost(nav, startDestination = start) {
+                    val entry by nav.currentBackStackEntryAsState()
+                    val route = entry?.destination?.route
+                    Column(Modifier.fillMaxSize()) {
+                    NavHost(nav, startDestination = start, modifier = Modifier.weight(1f)) {
                         composable("home") { Centered { HomeScreen(app, nav) } }
                         composable("profile") { Centered { ProfileScreen(app) { nav.popBackStack() } } }
                         composable("sensors") { Centered { SensorsScreen(app) { nav.popBackStack() } } }
@@ -62,6 +68,15 @@ class MainActivity : ComponentActivity() {
                             "ride/{id}",
                             arguments = listOf(navArgument("id") { type = NavType.LongType }),
                         ) { Centered(960.dp) { RideDetailScreen(app, it.arguments?.getLong("id") ?: 0L) { nav.popBackStack() } } }
+                    }
+                    // Barra de baixo só nas telas principais (some no treino e nas telas de detalhe).
+                    if (route in MainTabs.map { it.route }) MainBottomBar(route) { r ->
+                        nav.navigate(r) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                     }
                 }
                 }
