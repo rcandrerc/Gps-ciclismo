@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                         composable(
                             "ride/{id}",
                             arguments = listOf(navArgument("id") { type = NavType.LongType }),
-                        ) { Centered(960.dp) { RideDetailScreen(app, it.arguments?.getLong("id") ?: 0L) { nav.popBackStack() } } }
+                        ) { Centered(960.dp) { RideDetailScreen(app, it.arguments?.getLong("id") ?: 0L, onOpenRide = { rid -> nav.navigate("ride/$rid") }) { nav.popBackStack() } } }
                     }
                     // Barra de baixo só nas telas principais (some no treino e nas telas de detalhe).
                     if (route in MainTabs.map { it.route }) MainBottomBar(route) { r ->
