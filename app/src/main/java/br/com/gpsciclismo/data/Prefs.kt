@@ -78,6 +78,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("scene3d", false)
         set(v) { sp.edit().putBoolean("scene3d", v).apply() }
 
+    /** Meta de pedal na semana, em minutos. */
+    var weeklyGoalMin: Int
+        get() = sp.getInt("weeklyGoalMin", br.com.gpsciclismo.core.WeeklyGoal.DEFAULT_MIN)
+        set(v) { sp.edit().putInt("weeklyGoalMin", v).apply() }
+
     /** Chamado depois de cada alteração feita aqui no aparelho (a nuvem usa para subir o perfil). */
     var onProfileChanged: (() -> Unit)? = null
 
