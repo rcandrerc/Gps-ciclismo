@@ -252,10 +252,8 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HomeTile("Sensores", Icons.Filled.Bluetooth, Modifier.weight(1f)) { nav.navigate("sensors") }
-            HomeTile("Histórico", Icons.Filled.History, Modifier.weight(1f)) { nav.navigate("history") }
-            HomeTile("Relatórios", Icons.Filled.Insights, Modifier.weight(1f)) { nav.navigate("reports") }
             HomeTile("Peso", Icons.Filled.MonitorWeight, Modifier.weight(1f)) { nav.navigate("weights") }
-            HomeTile("Perfil", Icons.Filled.Person, Modifier.weight(1f)) { nav.navigate("profile") }
+            HomeTile("Calendário", Icons.Filled.CalendarMonth, Modifier.weight(1f)) { nav.navigate("calendar") }
         }
         // Conta na nuvem: atalho bem à vista enquanto não entrou.
         val cloud by app.cloud.state.collectAsStateWithLifecycle()
