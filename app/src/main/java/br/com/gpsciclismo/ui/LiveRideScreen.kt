@@ -93,7 +93,7 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
                 ) {
                     RideHeader(app, live, scene) { setScene(!scene) }
                     TimeStrip(app, live)
-                    PowerPanel(live, numberSize = 96)
+                    PowerPanel(live, numberSize = 96, ftp = profile.ftp)
                     IntensityControls(app, live)
                     VoiceButtons(app)
                     RideControls(app, live) { confirmStop = true }
@@ -111,7 +111,7 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
                 RideHeader(app, live, scene) { setScene(!scene) }
                 if (scene) SceneBanner(live, track, Modifier.fillMaxWidth().aspectRatio(16f / 10f), app.prefs.scene3d) { app.prefs.scene3d = it }
                 TimeStrip(app, live)
-                PowerPanel(live, numberSize = if (roomy) 96 else 72)
+                PowerPanel(live, numberSize = if (roomy) 96 else 72, ftp = profile.ftp)
                 IntensityControls(app, live)
                 Dashboard(app, live, profile, perRow = if (roomy) 3 else 2)
                 Spacer(Modifier.height(4.dp))
@@ -271,7 +271,7 @@ private fun TimeStrip(app: GpsCiclismoApp, live: LiveRide) {
 }
 
 @Composable
-private fun PowerPanel(live: LiveRide, numberSize: Int) {
+private fun PowerPanel(live: LiveRide, numberSize: Int, ftp: Int) {
     // Painel do treino por zonas
     val coach = live.coach
     val plan = live.workout
@@ -287,6 +287,10 @@ private fun PowerPanel(live: LiveRide, numberSize: Int) {
                 .border(1.dp, color.copy(alpha = 0.45f), MaterialTheme.shapes.large).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // Onde você está no treino: blocos feitos apagados, linha branca no agora.
+            val doneSec = plan.blocks.take(coach.blockIndex).sumOf { it.durationSec } +
+                ((plan.blocks.getOrNull(coach.blockIndex)?.durationSec ?: 0) - coach.blockRemainingSec).coerceAtLeast(0)
+            WorkoutShape(plan, ftp, Modifier.fillMaxWidth().height(40.dp).padding(bottom = 8.dp), progressSec = doneSec)
             Text("Bloco ${coach.blockIndex + 1} de ${plan.blocks.size} · faltam ${fmtTime(coach.blockRemainingSec)}")
             if (coach.ftpTest) Text("TESTE DE FTP", style = MaterialTheme.typography.labelLarge, color = Amber)
             Text(

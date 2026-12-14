@@ -115,9 +115,12 @@ fun TodayWorkoutCard(app: GpsCiclismoApp, onStart: (WorkoutPlan) -> Unit, onOpen
     }
 }
 
-/** Perfil do treino: um retângulo por bloco, largura = duração, altura e cor = intensidade. */
+/**
+ * Perfil do treino: um retângulo por bloco, largura = duração, altura e cor = intensidade.
+ * Com [progressSec], os blocos já feitos ficam apagados e uma linha branca marca onde você está.
+ */
 @Composable
-fun WorkoutShape(plan: WorkoutPlan, ftp: Int, modifier: Modifier) {
+fun WorkoutShape(plan: WorkoutPlan, ftp: Int, modifier: Modifier, progressSec: Int? = null) {
     val total = plan.totalSec.coerceAtLeast(1)
     Canvas(modifier) {
         var x = 0f
@@ -133,11 +136,18 @@ fun WorkoutShape(plan: WorkoutPlan, ftp: Int, modifier: Modifier) {
                 PowerTarget.Free -> 0.4 to 0
             }
             val h = size.height * (pct / 1.6).toFloat().coerceIn(0.12f, 1f)
+            val doneX = progressSec?.let { size.width * it.coerceIn(0, total) / total }
+            val faded = doneX != null && x + w <= doneX
             drawRoundRect(
-                zoneColor(zone), Offset(x, size.height - h), Size((w - gap).coerceAtLeast(1f), h),
-                cornerRadius = CornerRadius(3.dp.toPx()),
+                zoneColor(zone).copy(alpha = if (faded) 0.35f else 1f), Offset(x, size.height - h),
+                Size((w - gap).coerceAtLeast(1f), h), cornerRadius = CornerRadius(3.dp.toPx()),
             )
             x += w
+        }
+        progressSec?.let {
+            val px = size.width * it.coerceIn(0, total) / total
+            drawLine(Color.White, Offset(px, 0f), Offset(px, size.height), 2.5.dp.toPx())
+            drawCircle(Color.White, 4.dp.toPx(), Offset(px, 4.dp.toPx()))
         }
     }
 }
