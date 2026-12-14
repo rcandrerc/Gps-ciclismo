@@ -139,6 +139,9 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
             r.adherencePct?.let { pct -> ScoreCard(pct) }
             val powers = remember(points) { points.map { it.power } }
             BestEffortsCard(app, powers, r.uuid)
+            val ftpUsed = r.ftpUsed ?: app.prefs.profile.value.ftp
+            RideTimelineCard(points, ftpUsed, r.elapsedSec)
+            ZoneTimeCard(points, ftpUsed)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Metric("Distância", fmtKm(r.distanceM), "km", Modifier.weight(1f))
                 Metric("Tempo", fmtTime(r.elapsedSec), "em movimento ${fmtTime(r.movingSec)}", Modifier.weight(1f))
