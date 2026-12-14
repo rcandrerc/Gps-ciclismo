@@ -75,7 +75,7 @@ class Prefs(context: Context) {
 
     /** Cena do treino em 3D (estrada em perspectiva) em vez da cena 2D de perfil. */
     var scene3d: Boolean
-        get() = sp.getBoolean("scene3d", true)
+        get() = sp.getBoolean("scene3d", false)
         set(v) { sp.edit().putBoolean("scene3d", v).apply() }
 
     /** Chamado depois de cada alteração feita aqui no aparelho (a nuvem usa para subir o perfil). */

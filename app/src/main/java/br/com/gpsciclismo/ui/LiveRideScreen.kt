@@ -66,6 +66,7 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
     val profile by app.prefs.profile.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var confirmStop by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
     var stopping by remember { mutableStateOf(false) }
     // Cena 2D (ciclista na estrada): padrão no indoor; a escolha fica lembrada.
     // (o tipo de treino chega um instante depois de abrir a tela, por isso a escolha começa vazia)
@@ -128,20 +129,48 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
     if (confirmStop) AlertDialog(
         onDismissRequest = { confirmStop = false },
         title = { Text("Finalizar treino?") },
-        text = { Text("O treino será salvo no histórico.") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Salvar guarda o treino no histórico (e conta XP). Descartar apaga tudo, como se não tivesse começado.")
+                Button(
+                    onClick = {
+                        confirmStop = false
+                        stopping = true
+                        scope.launch {
+                            val id = app.recorder.stop()
+                            // XP, recordes e sequência: a tela do treino salvo abre com a comemoração
+                            if (id != null && id != 0L) runCatching { app.achievements.onRideFinished(id) }
+                            nav.navigate(if (id != null && id != 0L) "ride/$id" else "home") { popUpTo("home") }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("Finalizar e salvar") }
+                OutlinedButton(
+                    onClick = { confirmStop = false; confirmDiscard = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Red),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) { Text("Descartar treino") }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Continuar pedalando") } },
+    )
+
+    if (confirmDiscard) AlertDialog(
+        onDismissRequest = { confirmDiscard = false },
+        title = { Text("Descartar este treino?") },
+        text = { Text("Ele não fica no histórico, não vai para a nuvem nem para o Strava e não conta XP.") },
         confirmButton = {
             TextButton(onClick = {
-                confirmStop = false
+                confirmDiscard = false
                 stopping = true
                 scope.launch {
-                    val id = app.recorder.stop()
-                    // XP, recordes e sequência: a tela do treino salvo abre com a comemoração
-                    if (id != null && id != 0L) runCatching { app.achievements.onRideFinished(id) }
-                    nav.navigate(if (id != null && id != 0L) "ride/$id" else "home") { popUpTo("home") }
+                    app.recorder.discard()
+                    nav.navigate("home") { popUpTo(0) }
                 }
-            }) { Text("Finalizar e salvar") }
+            }) { Text("Descartar", color = Red) }
         },
-        dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Voltar") } },
     )
 }
 

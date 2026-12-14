@@ -370,24 +370,23 @@ private class ScenePainter(private val measurer: TextMeasurer) {
     // ---------- ciclista ----------
 
     private class Pal(
-        val o: Color?, val frame: Color, val frame2: Color, val decal: Color, val tire: Color, val rim: Color,
-        val jersey: Color, val jersey2: Color, val stripe: Color, val bib: Color, val bib2: Color,
+        val frame: Color, val frame2: Color, val decal: Color, val tire: Color, val rim: Color, val spoke: Color,
+        val jersey: Color, val jerseyLight: Color, val stripe: Color, val bib: Color, val bib2: Color,
         val skin: Color, val skin2: Color, val sock: Color, val sock2: Color, val shoe: Color, val shoe2: Color,
-        val helmet: Color, val visor: Color, val glove: Color, val metal: Color, val metal2: Color,
-        val chain: Color, val saddle: Color, val ring: Color,
+        val helmet: Color, val glasses: Color, val metal: Color, val metal2: Color, val ring: Color,
     )
 
     private val solid = Pal(
-        o = Color(0xFF151821), frame = Color(0xFFF4F1EA), frame2 = Color(0xFFD9D4C8), decal = Coral,
-        tire = Color(0xFF121419), rim = Color(0xFF2A2F3B), jersey = Jersey, jersey2 = JerseyShade, stripe = Color.White,
-        bib = Color(0xFF191C24), bib2 = Color(0xFF0C0D12), skin = Color(0xFFE2A47C), skin2 = Color(0xFFB77650),
-        sock = Color.White, sock2 = Color(0xFFC9CCD3), shoe = Coral, shoe2 = Color(0xFFC0533B),
-        helmet = Color.White, visor = Color(0xFF1C2233), glove = Color(0xFF191C24), metal = Color(0xFFC4CAD6),
-        metal2 = Color(0xFF7D8494), chain = Color(0xFF5A6170), saddle = Color(0xFF191C24), ring = Color(0xFF8F97A8),
+        frame = Color(0xFFF2EFE8), frame2 = Color(0xFFCFCAC0), decal = Coral, tire = Color(0xFF15171C),
+        rim = Color(0xFF2E3440), spoke = Color(0xFF8A919F), jersey = Color(0xFF2BB8AA), jerseyLight = Color(0xFF45D3C5),
+        stripe = Color.White, bib = Color(0xFF1F222B), bib2 = Color(0xFF14161C), skin = Color(0xFFEDB48C),
+        skin2 = Color(0xFFCF8F66), sock = Color.White, sock2 = Color(0xFFDADDE3), shoe = Coral, shoe2 = Color(0xFFC0533B),
+        helmet = Color(0xFFF7F7F7), glasses = Color(0xFF1C2233), metal = Color(0xFFB9C0CC), metal2 = Color(0xFF8A919F),
+        ring = Color(0xFF9AA2B1),
     )
     private val ghostPal = run {
         val g = Color.White; val f = Color(0xFFC9D2E2)
-        Pal(null, g, g, g, g, f, g, g, g, g, f, g, f, g, f, g, f, g, g, g, g, f, f, g, g)
+        Pal(g, f, g, g, f, f, g, g, g, g, f, g, f, g, f, g, f, g, f, g, f, g)
     }
 
     private fun DrawScope.limb(a: Offset, b: Offset, wa: Float, wb: Float, c: Color) {
@@ -415,17 +414,13 @@ private class ScenePainter(private val measurer: TextMeasurer) {
     private fun deg(r: Float) = Math.toDegrees(r.toDouble()).toFloat()
 
     /**
-     * Ciclista de perfil, virado para a direita. Coordenadas locais com y para cima.
+     * Ciclista de perfil, virado para a direita, em estilo simples e limpo (sem contorno).
+     * Coordenadas locais com y para cima.
      * [posture]: 0 = tronco ereto, mãos em cima do guidão (zonas leves);
      * 1 = posição de ataque, tronco baixo, cotovelos dobrados e mãos na curva de baixo (zonas altas).
      */
     private fun DrawScope.drawRider(x: Float, y: Float, cr: Float, wr: Float, ghost: Boolean, effort: Float, posture: Float) {
         val K = if (ghost) ghostPal else solid
-        val O = 1.7f
-        fun L(a: Offset, b: Offset, wa: Float, wb: Float, c: Color) {
-            K.o?.let { limb(a, b, wa + O, wb + O, it) }
-            limb(a, b, wa, wb, c)
-        }
         val sc = s * 1.25f
         withTransform({
             translate(x, y)
@@ -435,180 +430,107 @@ private class ScenePainter(private val measurer: TextMeasurer) {
             val rear = Offset(-34f, R); val front = Offset(36f, R); val bb = Offset(-6f, R - 4)
             val bob = sin(cr * 2) * 0.7f * effort
             val q = posture.coerceIn(0f, 1f)
-            // tronco gira no quadril: 44° (ereto) até 16° (ataque); no ataque o quadril vai para a ponta do selim
             val th = lerpF(TORSO_UP, TORSO_ATTACK, q)
             val hip = Offset(-17f + lerpF(-1.5f, 1.5f, q), 77 + bob)
             val sh = Offset(hip.x + TORSO_LEN * cos(th), hip.y + TORSO_LEN * sin(th) - bob * 0.4f)
-            val nk = th + lerpF(0.10f, 0.42f, q)       // no ataque a cabeça levanta para olhar a estrada
-            val hc = Offset(sh.x + 14.2f * cos(nk), sh.y + 14.2f * sin(nk) - bob * 0.1f)
+            val nk = th + lerpF(0.15f, 0.50f, q)       // no ataque a cabeça levanta para olhar a estrada
+            val hc = Offset(sh.x + 13f * cos(nk), sh.y + 13f * sin(nk))
             fun pedal(a: Float) = Offset(bb.x + 10 * cos(a), bb.y + 10 * sin(a))
 
             fun leg(a: Float, far: Boolean) {
                 val p = pedal(a)
-                val an = Offset(p.x - 1.2f, p.y + 4f)
+                val an = Offset(p.x - 1f, p.y + 4f)
                 val kn = ik(hip, an, 31f, 28f, 1f)
-                val skin = if (far) K.skin2 else K.skin
-                val bib = if (far) K.bib2 else K.bib
-                val sEnd = lerp(hip, kn, 0.74f)
-                L(sEnd, kn, 9f, 7.6f, skin)
-                L(hip, sEnd, 12.5f, 10f, bib)
-                L(kn, an, 7.4f, 4.2f, skin)
-                // panturrilha
-                val dx = an.x - kn.x; val dy = an.y - kn.y; val l = max(hypot(dx, dy), 0.001f)
-                val nx = -dy / l; val ny = dx / l; val sg = if (nx < 0) 1f else -1f
-                val cm = lerp(kn, an, 0.32f)
-                val cc = Offset(cm.x + nx * sg * 2.2f, cm.y + ny * sg * 2.2f)
-                withTransform({ rotate(deg(atan2(dy, dx)), cc) }) {
-                    drawOval(skin, Offset(cc.x - 7f, cc.y - 3.4f), Size(14f, 6.8f))
-                }
-                limb(lerp(kn, an, 0.78f), an, 4.7f, 4.3f, if (far) K.sock2 else K.sock)
-                // sapatilha
-                withTransform({ translate(p.x, p.y); rotate(deg(sin(a) * 0.18f), Offset.Zero) }) {
-                    K.o?.let { drawRoundRect(it, Offset(-5.6f, -1.6f), Size(14.2f, 7.2f), CornerRadius(3.2f)) }
-                    drawRoundRect(if (far) K.shoe2 else K.shoe, Offset(-4.8f, -0.8f), Size(12.6f, 5.6f), CornerRadius(2.6f))
-                    if (!ghost) {
-                        drawRect(if (far) Color(0xFF0B0C10) else Color(0xFF1A1D25), Offset(-4.8f, -0.8f), Size(12.6f, 1.4f))
-                        drawRect(Color.White.copy(alpha = 0.8f), Offset(0f, 2.2f), Size(4f, 1f))
-                    }
-                }
-                L(bb, p, 3f, 2.4f, if (far) K.metal2 else K.metal)
+                limb(kn, an, 7.5f, 4.6f, if (far) K.skin2 else K.skin)
+                limb(lerp(kn, an, 0.72f), an, 5f, 4.6f, if (far) K.sock2 else K.sock)
+                limb(hip, kn, 12f, 8.2f, if (far) K.bib2 else K.bib)
+                tmp.reset()
+                tmp.moveTo(p.x - 5f, p.y + 1f); tmp.lineTo(p.x + 8f, p.y + 1f); tmp.lineTo(p.x + 8f, p.y - 2f)
+                tmp.lineTo(p.x + 3f, p.y - 4.5f); tmp.lineTo(p.x - 5f, p.y - 3.5f); tmp.close()
+                drawPath(tmp, if (far) K.shoe2 else K.shoe)
+                limb(bb, p, 2.6f, 2.2f, if (far) K.metal2 else K.metal)
             }
 
             leg(cr + PI.toFloat(), true)
 
-            // rodas de perfil alto
+            // rodas com raios finos girando
             for (c in arrayOf(rear, front)) {
-                drawCircle(K.tire, R - 2.3f, c, style = Stroke(4.6f))
-                drawCircle(K.rim, R - 8f, c, style = Stroke(7f))
-                if (!ghost) {
-                    drawCircle(Color.White.copy(alpha = 0.18f), R - 4.6f, c, style = Stroke(1f))
-                    val rr = R - 8f
-                    for (kk in 0..1) drawArc(
-                        Jersey, deg(wr) + kk * 180f, deg(0.55f), false,
-                        Offset(c.x - rr, c.y - rr), Size(2 * rr, 2 * rr), style = Stroke(3.4f),
-                    )
-                    for (i in 0 until 10) {
-                        val a = wr + i * PI.toFloat() / 5
-                        drawLine(Color(0x59E1E6F0), c, Offset(c.x + (R - 11.5f) * cos(a), c.y + (R - 11.5f) * sin(a)), 0.6f)
-                    }
+                drawCircle(K.tire, R - 2.2f, c, style = Stroke(4.4f))
+                drawCircle(K.rim, R - 7.5f, c, style = Stroke(5f))
+                if (!ghost) for (i in 0 until 12) {
+                    val a = wr + i * PI.toFloat() / 6
+                    drawLine(K.spoke, c, Offset(c.x + (R - 10f) * cos(a), c.y + (R - 10f) * sin(a)), 0.5f)
                 }
-                drawCircle(K.metal, 2.6f, c)
+                drawCircle(K.metal, 2.4f, c)
             }
-
-            // corrente
-            val cog = 3.6f; val ring = 8f
-            drawLine(K.chain, Offset(bb.x, bb.y + ring), Offset(rear.x, rear.y + cog), 1.1f)
-            drawLine(K.chain, Offset(bb.x, bb.y - ring), Offset(rear.x, rear.y - cog), 1.1f)
-            drawCircle(K.chain, cog + 0.6f, rear)
 
             // quadro
             val st = Offset(-15f, 63f); val ht = Offset(25f, 64f); val htb = Offset(28f, 55f)
-            L(bb, rear, 3.4f, 2.6f, K.frame2)
-            L(st, rear, 2.8f, 2.4f, K.frame2)
-            L(bb, htb, 6f, 5f, K.frame)
-            L(bb, st, 5f, 4.2f, K.frame)
-            L(st, ht, 4f, 4.4f, K.frame)
-            L(htb, front, 4.2f, 2.6f, K.frame)
-            L(htb, ht, 6.2f, 6.2f, K.decal)
-            if (!ghost) {
-                limb(lerp(bb, htb, 0.28f), lerp(bb, htb, 0.62f), 2.2f, 2.2f, Jersey)
-                limb(lerp(bb, st, 0.3f), lerp(bb, st, 0.5f), 1.6f, 1.6f, Coral)
-            }
-            K.o?.let { drawCircle(it, ring + 1f, bb) }
-            drawCircle(K.ring, ring, bb)
-            if (!ghost) drawCircle(Color(0xFF2A2F3B), ring - 2.6f, bb)
+            limb(bb, rear, 3.2f, 2.9f, K.frame)
+            limb(st, rear, 2.6f, 2.3f, K.frame2)
+            limb(bb, htb, 5f, 4.5f, K.frame)
+            limb(bb, st, 4.4f, 4f, K.frame)
+            limb(st, ht, 4f, 3.6f, K.frame)
+            limb(htb, front, 3.4f, 3f, K.frame)
+            limb(htb, ht, 5.6f, 5.6f, K.decal)
+            drawCircle(K.ring, 7.5f, bb)
+            if (!ghost) drawCircle(Color(0xFF2E3440), 5f, bb)
 
-            // canote e selim
-            L(st, Offset(-18f, 71f), 3f, 3f, K.saddle)
-            withTransform({ translate(-18f, 72.5f) }) {
-                K.o?.let {
-                    tmp.reset(); tmp.moveTo(-10f, 1.2f); tmp.quadraticBezierTo(-3f, 4.6f, 8.5f, 1.6f)
-                    tmp.lineTo(8.5f, -1.6f); tmp.quadraticBezierTo(-2f, -0.6f, -10f, -2.4f); tmp.close()
-                    drawPath(tmp, it)
-                }
-                tmp.reset(); tmp.moveTo(-9f, 0.6f); tmp.quadraticBezierTo(-3f, 3.6f, 7.6f, 1f)
-                tmp.lineTo(7.6f, -0.8f); tmp.quadraticBezierTo(-2f, 0f, -9f, -1.6f); tmp.close()
-                drawPath(tmp, K.saddle)
-            }
-            // mesa e guidão de estrada
-            L(ht, Offset(33f, 68f), 3.2f, 3f, K.saddle)
+            // canote, selim, mesa e guidão
+            limb(st, Offset(-18f, 71f), 2.8f, 2.8f, K.bib)
+            tmp.reset(); tmp.moveTo(-27f, 72.5f); tmp.quadraticBezierTo(-20f, 75.5f, -9f, 73.4f)
+            tmp.lineTo(-9f, 71.6f); tmp.lineTo(-27f, 71.2f); tmp.close()
+            drawPath(tmp, K.bib)
+            limb(ht, Offset(33f, 68f), 3f, 2.8f, K.bib)
             tmp.reset(); tmp.moveTo(33f, 68f); tmp.quadraticBezierTo(42f, 67.5f, 38.5f, 60f); tmp.quadraticBezierTo(36f, 56.5f, 32f, 58f)
-            K.o?.let { drawPath(tmp, it, style = Stroke(4.6f, cap = StrokeCap.Round)) }
-            drawPath(tmp, K.saddle, style = Stroke(3f, cap = StrokeCap.Round))
+            drawPath(tmp, K.bib, style = Stroke(3f, cap = StrokeCap.Round))
 
-            // tronco (camisa): desenhado na pose de referência e girado no quadril
-            withTransform({
-                translate(hip.x + 17f, 0f)
-                rotate(deg(th - TORSO_REF), Offset(-17f, 77 + bob))
-            }) {
-            p1.reset()
-            p1.moveTo(-23f, 78 + bob); p1.quadraticBezierTo(-8f, 102 + bob, 13f, 104 + bob * 0.6f)
-            p1.quadraticBezierTo(21f, 103 + bob * 0.6f, 21f, 96 + bob * 0.6f)
-            p1.quadraticBezierTo(4f, 84 + bob, -6f, 70 + bob); p1.quadraticBezierTo(-16f, 68 + bob, -23f, 78 + bob); p1.close()
-            K.o?.let { drawPath(p1, it, style = Stroke(O * 2, join = StrokeJoin.Round)) }
-            drawPath(p1, K.jersey)
-            if (!ghost) clipPath(p1) {
-                tmp.reset(); tmp.moveTo(-30f, 60f); tmp.lineTo(30f, 90f); tmp.lineTo(30f, 60f); tmp.close()
-                drawPath(tmp, K.jersey2)
-                tmp.reset(); tmp.moveTo(-20f, 87 + bob); tmp.quadraticBezierTo(-4f, 98 + bob, 16f, 101 + bob * 0.6f)
-                drawPath(tmp, K.stripe, style = Stroke(3.2f))
-                tmp.reset(); tmp.moveTo(-21f, 83.5f + bob); tmp.quadraticBezierTo(-5f, 94.5f + bob, 17f, 97.5f + bob * 0.6f)
-                drawPath(tmp, Coral, style = Stroke(1.4f))
+            // tronco: forma lisa do quadril ao ombro, com brilho nas costas e faixa branca
+            val L = hypot(sh.x - hip.x, sh.y - hip.y)
+            val ang = deg(atan2(sh.y - hip.y, sh.x - hip.x))
+            withTransform({ translate(hip.x, hip.y); rotate(ang, Offset.Zero) }) {
+                p1.reset()
+                p1.moveTo(-4f, -6f); p1.quadraticBezierTo(L * 0.5f, 13f, L + 3f, 6f)
+                p1.lineTo(L + 3f, -4f); p1.quadraticBezierTo(L * 0.5f, -11f, -4f, -6f); p1.close()
+                drawPath(p1, K.jersey)
+                if (!ghost) clipPath(p1) {
+                    p2.reset(); p2.moveTo(L * 0.15f, 1f); p2.quadraticBezierTo(L * 0.5f, 9f, L + 2f, 4f)
+                    p2.lineTo(L + 2f, 0f); p2.lineTo(L * 0.15f, -2f); p2.close()
+                    drawPath(p2, K.jerseyLight)
+                    drawLine(K.stripe, Offset(L * 0.42f, 14f), Offset(L * 0.5f, -14f), 2.4f)
+                    drawLine(Coral, Offset(L * 0.47f, 14f), Offset(L * 0.55f, -14f), 1.1f)
+                }
             }
-            }
-            L(hip, Offset(hip.x + 6f, 74 + bob), 13f, 12f, K.bib)
+            limb(hip, Offset(hip.x + 5f, hip.y - 3f), 12f, 11f, K.bib)
 
             leg(cr, false)
 
-            // pescoço e cabeça
-            L(Offset(sh.x + 3, sh.y + 2), Offset(hc.x - 3, hc.y - 3), 5f, 4.6f, K.skin)
-            K.o?.let { drawCircle(it, 7.4f, hc) }
-            drawCircle(K.skin, 6.6f, hc)
-            if (!ghost) {
-                drawOval(K.skin, Offset(hc.x + 6.2f - 1.6f, hc.y - 1.4f - 1.3f), Size(3.2f, 2.6f))
-                drawCircle(K.skin2, 1.5f, Offset(hc.x - 1.2f, hc.y - 0.6f))
-                drawCircle(Color(0xFF3A2A22), 2.6f, Offset(hc.x - 4.2f, hc.y - 2.2f))
-            }
-            // óculos
-            tmp.reset(); tmp.moveTo(hc.x + 1.5f, hc.y + 1.6f); tmp.lineTo(hc.x + 8.4f, hc.y + 1.8f)
-            tmp.quadraticBezierTo(hc.x + 8.6f, hc.y - 1.6f, hc.x + 5f, hc.y - 1.4f); tmp.lineTo(hc.x + 1.5f, hc.y - 0.2f); tmp.close()
-            drawPath(tmp, K.visor)
-            if (!ghost) {
-                tmp.reset(); tmp.moveTo(hc.x + 4.6f, hc.y + 1.3f); tmp.lineTo(hc.x + 7.6f, hc.y + 1.4f); tmp.lineTo(hc.x + 6.6f, hc.y); tmp.close()
-                drawPath(tmp, Jersey)
-            }
-            // capacete aero
+            // pescoço, cabeça, óculos e capacete
+            limb(sh, hc, 5f, 4.6f, K.skin)
+            drawCircle(K.skin, 6.8f, hc)
+            drawOval(K.glasses, Offset(hc.x + 3.2f, hc.y - 1.4f), Size(5.4f, 3.4f))
             p2.reset()
-            p2.moveTo(hc.x + 8.2f, hc.y + 2.6f); p2.quadraticBezierTo(hc.x + 6f, hc.y + 11.5f, hc.x - 3f, hc.y + 10.4f)
-            p2.quadraticBezierTo(hc.x - 11f, hc.y + 8.5f, hc.x - 14f, hc.y + 3.2f); p2.lineTo(hc.x - 6f, hc.y + 2.4f); p2.close()
-            K.o?.let { drawPath(p2, it, style = Stroke(O * 2, join = StrokeJoin.Round)) }
+            p2.moveTo(hc.x + 8.5f, hc.y + 3f); p2.quadraticBezierTo(hc.x + 5f, hc.y + 12.5f, hc.x - 4f, hc.y + 10.5f)
+            p2.quadraticBezierTo(hc.x - 11f, hc.y + 8f, hc.x - 12f, hc.y + 3f); p2.lineTo(hc.x - 5f, hc.y + 2.5f); p2.close()
             drawPath(p2, K.helmet)
-            if (!ghost) clipPath(p2) {
-                tmp.reset(); tmp.moveTo(hc.x - 16f, hc.y + 3f); tmp.quadraticBezierTo(hc.x - 2f, hc.y + 9f, hc.x + 9f, hc.y + 4.2f)
-                tmp.lineTo(hc.x + 9f, hc.y + 2f); tmp.lineTo(hc.x - 16f, hc.y + 1f); tmp.close()
-                drawPath(tmp, Jersey)
-                drawLine(K.visor, Offset(hc.x - 6f, hc.y + 8.6f), Offset(hc.x - 1f, hc.y + 9.6f), 1.3f, cap = StrokeCap.Round)
-                drawLine(K.visor, Offset(hc.x, hc.y + 9.4f), Offset(hc.x + 4f, hc.y + 8.8f), 1.3f, cap = StrokeCap.Round)
+            if (!ghost) {
+                tmp.reset(); tmp.moveTo(hc.x - 11f, hc.y + 5f); tmp.quadraticBezierTo(hc.x - 1f, hc.y + 11f, hc.x + 7f, hc.y + 6f)
+                drawPath(tmp, K.jersey, style = Stroke(2.2f, cap = StrokeCap.Round))
             }
 
-            // braço: manga, antebraço, luva
-            // mãos: em cima (ereto) → manete → curva de baixo (ataque)
+            // braço: manga, antebraço e luva
             val hand = if (q < 0.5f) lerp(HAND_TOPS, HAND_HOODS, q * 2) else lerp(HAND_HOODS, HAND_DROPS, q * 2 - 1)
             val el = ik(sh, hand, 21f, 21f, -1f)
-            val slv = lerp(sh, el, 0.55f)
-            L(slv, el, 5.6f, 5f, K.skin)
-            L(el, hand, 5f, 4.2f, K.skin)
-            L(sh, slv, 8.6f, 7.4f, K.jersey)
-            if (!ghost) limb(lerp(sh, el, 0.48f), slv, 7.6f, 7.4f, K.stripe)
-            K.o?.let { drawCircle(it, 3.6f, hand) }
-            drawCircle(K.glove, 2.9f, hand)
+            limb(el, hand, 5f, 4.2f, K.skin)
+            limb(sh, el, 7.6f, 5.8f, K.jersey)
+            drawCircle(K.bib, 2.8f, hand)
         }
     }
 
     private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
     companion object {
-        private const val TORSO_LEN = 37.4f
+        private const val TORSO_LEN = 37f
         private val TORSO_REF = atan2(21f, 31f)               // ângulo do tronco no desenho de referência
         private val TORSO_UP = Math.toRadians(44.0).toFloat()
         private val TORSO_ATTACK = Math.toRadians(16.0).toFloat()

@@ -350,6 +350,32 @@ class RideRecorder(
         return rideId
     }
 
+    /**
+     * Sai do treino sem salvar: apaga o treino e os pontos (não sobe para a nuvem nem para o Strava,
+     * não conta XP nem recorde). Para quando o treino começou por engano ou deu algum problema.
+     */
+    suspend fun discard() {
+        val cur = _live.value
+        if (cur.status == RecStatus.IDLE) return
+        ticker?.cancel()
+        fused.removeLocationUpdates(locationCallback)
+        if (trainerUsed) {
+            sensors.setTrainerCommand(TrainerCommand.None) // solta o rolo antes de desconectar
+            delay(800)
+        }
+        sensors.disconnectAll()
+        withContext(Dispatchers.IO) { db.rides().delete(cur.rideId) }
+        commander?.release()
+        commander = null
+        voice?.speak("Treino descartado.")
+        val v = voice
+        scope.launch { delay(8_000); v?.shutdown() }
+        voice = null
+        coach = null
+        _live.value = LiveRide()
+        context.stopService(Intent(context, RideService::class.java))
+    }
+
     private fun onLocation(loc: Location) {
         if (_live.value.status != RecStatus.RECORDING) { lastLocation = loc; return }
         if (loc.hasAccuracy() && loc.accuracy > 25f) {
