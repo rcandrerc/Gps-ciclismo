@@ -1,6 +1,20 @@
 package br.com.gpsciclismo.ui
 
 import android.graphics.Color as AColor
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,6 +88,7 @@ fun HistoryScreen(app: GpsCiclismoApp, nav: NavController) {
             style = MaterialTheme.typography.bodySmall,
             color = if (cloud.error) Red else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val weeks = remember(rides) { weekGroups(rides) }
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -81,24 +96,9 @@ fun HistoryScreen(app: GpsCiclismoApp, nav: NavController) {
             if (rides.isEmpty()) item {
                 Text("Nenhum treino salvo ainda.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            items(rides, key = { it.id }) { r ->
-                Card(onClick = { nav.navigate("ride/${r.id}") }) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text(dateFmt.format(Date(r.startedAt)) + (r.workoutName?.let { " · $it" } ?: ""),
-                            style = MaterialTheme.typography.titleSmall)
-                        r.adherencePct?.let { pct ->
-                            Text("${WorkoutScore.starsText(pct)}  $pct% de aproveitamento", color = Amber,
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Text(
-                            "${fmtKm(r.distanceM)} km · ${fmtTime(r.elapsedSec)} · ${fmt1(r.avgSpeedKmh)} km/h" +
-                                (if (r.avgPower > 0) " · ${r.avgPower} W" else "") +
-                                (r.tss?.let { " · TSS $it" } ?: "") +
-                                (if (r.avgHr > 0) " · ${r.avgHr} bpm" else ""),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+            weeks.forEach { w ->
+                item(key = "w${w.monday}") { WeekHeader(w) }
+                items(w.rides, key = { it.id }) { r -> RideRow(r) { nav.navigate("ride/${r.id}") } }
             }
         }
     }
@@ -286,6 +286,89 @@ fun FtpTestCard(app: GpsCiclismoApp, avg: Int, sec: Int, planJson: String?) {
                 modifier = Modifier.padding(top = 8.dp).height(52.dp),
             ) { Text("Usar $ftp W como meu FTP") }
             else Text("Perfil já está com este FTP. ✓", color = Green, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+
+/** Uma semana do histórico (segunda a domingo) com os totais. */
+data class WeekGroup(val monday: LocalDate, val rides: List<RideEntity>) {
+    val sec get() = rides.sumOf { it.elapsedSec }
+    val km get() = rides.sumOf { it.distanceM } / 1000.0
+    val tss get() = rides.sumOf { it.tss ?: 0 }
+    val days get() = rides.map { it.startDay() }.toSet()
+}
+
+private fun RideEntity.startDay(): LocalDate =
+    Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+
+fun weekGroups(rides: List<RideEntity>): List<WeekGroup> =
+    rides.sortedByDescending { it.startedAt }
+        .groupBy { it.startDay().with(DayOfWeek.MONDAY) }
+        .map { (m, l) -> WeekGroup(m, l) }
+
+private val dayFmt = DateTimeFormatter.ofPattern("dd/MM")
+
+@Composable
+private fun WeekHeader(w: WeekGroup) {
+    val cs = MaterialTheme.colorScheme
+    val thisWeek = LocalDate.now().with(DayOfWeek.MONDAY)
+    val title = when (w.monday) {
+        thisWeek -> "Esta semana"
+        thisWeek.minusWeeks(1) -> "Semana passada"
+        else -> "Semana de ${w.monday.format(dayFmt)} a ${w.monday.plusDays(6).format(dayFmt)}"
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.weight(1f))
+            // Os 7 dias da semana: bolinha cheia = pedalou.
+            for (d in 0..6) {
+                val on = w.monday.plusDays(d.toLong()) in w.days
+                Box(
+                    Modifier.padding(start = 4.dp).size(9.dp).clip(CircleShape)
+                        .background(if (on) Green else cs.onSurfaceVariant.copy(alpha = 0.25f)),
+                )
+            }
+        }
+        Text(
+            "${w.rides.size} treino" + (if (w.rides.size == 1) "" else "s") +
+                " · ${fmtTime(w.sec)} · ${fmt1(w.km)} km" + (if (w.tss > 0) " · TSS ${w.tss}" else ""),
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun RideRow(r: RideEntity, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    // Faixa colorida pela intensidade do treino (IF), do leve (verde) ao forte (vermelho).
+    val bar = r.intensityFactor?.let { f ->
+        when {
+            f < 0.65 -> zoneColor(1)
+            f < 0.75 -> zoneColor(2)
+            f < 0.85 -> zoneColor(3)
+            f < 0.95 -> zoneColor(4)
+            else -> zoneColor(5)
+        }
+    } ?: cs.primary
+    Card(onClick = onClick, colors = cardColors()) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(Modifier.width(5.dp).fillMaxHeight().background(bar))
+            Column(Modifier.weight(1f).padding(12.dp)) {
+                Text(dateFmt.format(Date(r.startedAt)) + (r.workoutName?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.titleSmall)
+                r.adherencePct?.let { pct ->
+                    Text("${WorkoutScore.starsText(pct)}  $pct% de aproveitamento", color = Amber,
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    "${fmtKm(r.distanceM)} km · ${fmtTime(r.elapsedSec)} · ${fmt1(r.avgSpeedKmh)} km/h" +
+                        (if (r.avgPower > 0) " · ${r.avgPower} W" else "") +
+                        (r.tss?.let { " · TSS $it" } ?: "") +
+                        (if (r.avgHr > 0) " · ${r.avgHr} bpm" else ""),
+                    color = cs.onSurfaceVariant,
+                )
+            }
         }
     }
 }
