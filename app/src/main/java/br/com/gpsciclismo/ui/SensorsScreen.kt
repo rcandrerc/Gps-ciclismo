@@ -1,5 +1,19 @@
 package br.com.gpsciclismo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.PedalBike
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -91,6 +105,18 @@ fun SensorsScreen(app: GpsCiclismoApp, onBack: () -> Unit) {
                 val fromTrainer = s == null && trainerSaved && (kind == SensorKind.POWER || kind == SensorKind.CADENCE)
                 Card(onClick = { search(kind) }) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Ícone do tipo de sensor com a cor do estado (verde conectado, âmbar conectando, cinza sem).
+                        val dot = when {
+                            fromTrainer -> if (saved[SensorKind.TRAINER]?.let { links[it.address] } == LinkState.CONNECTED) Green else MaterialTheme.colorScheme.outline
+                            s == null -> MaterialTheme.colorScheme.outline
+                            state == LinkState.CONNECTED -> Green
+                            state == LinkState.CONNECTING -> Amber
+                            else -> Red
+                        }
+                        Box(
+                            Modifier.padding(end = 12.dp).size(44.dp).clip(CircleShape).background(dot.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(kindIcon(kind), null, tint = dot) }
                         Column(Modifier.weight(1f)) {
                             Text(kind.label, style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -105,6 +131,10 @@ fun SensorsScreen(app: GpsCiclismoApp, onBack: () -> Unit) {
                             )
                             if (value != null) Text(value, style = MaterialTheme.typography.headlineSmall)
                         }
+                        if (s != null && state == LinkState.DISCONNECTED) TextButton(onClick = {
+                            if (!ble.hasPermissions()) permLauncher.launch(BleSensorManager.requiredPermissions())
+                            else { ble.connectSaved(); ble.refreshConnections() }
+                        }) { Text("Reconectar") }
                         if (s != null) TextButton(onClick = {
                             app.prefs.removeSensor(kind); ble.refreshConnections()
                         }) { Text("Remover") }
@@ -142,7 +172,11 @@ fun SensorsScreen(app: GpsCiclismoApp, onBack: () -> Unit) {
                 Card {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(d.name, style = MaterialTheme.typography.titleSmall)
-                        Text("${d.address} · sinal ${d.rssi} dBm", style = MaterialTheme.typography.bodySmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SignalBars(d.rssi)
+                            Text("  ${signalLabel(d.rssi)} · ${d.address}", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Column {
                             SensorKind.entries.filter { it in d.kinds && (wanted == null || it == wanted) }.forEach { k ->
                                 val inUse = saved[k]?.address == d.address
@@ -160,5 +194,38 @@ fun SensorsScreen(app: GpsCiclismoApp, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+private fun kindIcon(kind: SensorKind): ImageVector = when (kind) {
+    SensorKind.HEART_RATE -> Icons.Filled.Favorite
+    SensorKind.CADENCE -> Icons.Filled.Autorenew
+    SensorKind.POWER -> Icons.Filled.Bolt
+    SensorKind.TRAINER -> Icons.Filled.PedalBike
+}
+
+private fun signalBars(rssi: Int): Int = when {
+    rssi >= -60 -> 4
+    rssi >= -70 -> 3
+    rssi >= -80 -> 2
+    else -> 1
+}
+
+private fun signalLabel(rssi: Int): String = when (signalBars(rssi)) {
+    4 -> "sinal ótimo"
+    3 -> "sinal bom"
+    2 -> "sinal fraco"
+    else -> "muito longe"
+}
+
+/** 4 barrinhas de sinal, como no celular. */
+@Composable
+private fun SignalBars(rssi: Int) {
+    val n = signalBars(rssi)
+    val on = if (n >= 3) Green else Amber
+    val off = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (i in 1..4) Box(Modifier.width(4.dp).height((4 + i * 3).dp).background(if (i <= n) on else off))
     }
 }
