@@ -133,6 +133,8 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
                 stopping = true
                 scope.launch {
                     val id = app.recorder.stop()
+                    // XP, recordes e sequência: a tela do treino salvo abre com a comemoração
+                    if (id != null && id != 0L) runCatching { app.achievements.onRideFinished(id) }
                     nav.navigate(if (id != null && id != 0L) "ride/$id" else "home") { popUpTo("home") }
                 }
             }) { Text("Finalizar e salvar") }

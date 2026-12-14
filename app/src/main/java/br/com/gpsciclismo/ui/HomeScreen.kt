@@ -207,6 +207,9 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
             }
         }
 
+        // Nível, XP, semanas seguidas e recordes (toque abre o histórico).
+        ProgressCard(app) { nav.navigate("history") }
+
         // Lembrete do hábito de se pesar no dia do treino (registro com foto fica na tela Peso).
         val weighedToday = WeightLog.sameDay(lastWeight?.measuredAt, System.currentTimeMillis())
         Card(onClick = { nav.navigate("weights") }, colors = cardColors(), modifier = Modifier.fillMaxWidth()) {

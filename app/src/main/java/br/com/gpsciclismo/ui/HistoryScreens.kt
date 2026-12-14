@@ -137,6 +137,8 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
             r.workoutName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             r.testAvgPower?.let { avg -> FtpTestCard(app, avg, r.testSec ?: 0, r.planJson) }
             r.adherencePct?.let { pct -> ScoreCard(pct) }
+            val powers = remember(points) { points.map { it.power } }
+            BestEffortsCard(app, powers, r.uuid)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Metric("Distância", fmtKm(r.distanceM), "km", Modifier.weight(1f))
                 Metric("Tempo", fmtTime(r.elapsedSec), "em movimento ${fmtTime(r.movingSec)}", Modifier.weight(1f))
@@ -187,6 +189,15 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    // Comemoração logo depois de finalizar o treino (XP, nível, recordes, sequência).
+    val celebration by app.achievements.celebration.collectAsStateWithLifecycle()
+    celebration?.takeIf { it.rideId == id }?.let { cel ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { app.achievements.dismissCelebration() },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) { CelebrationOverlay(cel) { app.achievements.dismissCelebration() } }
     }
 
     if (confirmDelete) AlertDialog(
