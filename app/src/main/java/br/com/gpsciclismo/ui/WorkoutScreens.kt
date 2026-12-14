@@ -2,6 +2,7 @@ package br.com.gpsciclismo.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +67,7 @@ fun WorkoutsScreen(app: GpsCiclismoApp, nav: NavController) {
     val flow = remember { app.db.workouts().workouts() }
     val workouts by flow.collectAsStateWithLifecycle(emptyList())
     val start = rememberStartRide(app, nav)
+    val ftp = app.prefs.profile.value.ftp
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { BackBar("Treinos por zonas", { nav.popBackStack() }) },
@@ -95,6 +97,7 @@ fun WorkoutsScreen(app: GpsCiclismoApp, nav: NavController) {
                                 Text("${fmtTime(plan.totalSec)} · ${plan.blocks.size} blocos", style = MaterialTheme.typography.bodySmall)
                                 Text(plan.shortDescription(), style = MaterialTheme.typography.bodySmall, maxLines = 2,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                WorkoutShape(plan, ftp, Modifier.fillMaxWidth().height(34.dp).padding(top = 6.dp, end = 8.dp))
                             }
                         }
                         IconButton(onClick = { nav.navigate("workout/${w.id}") }) { Icon(Icons.Filled.Edit, "Editar") }
@@ -164,6 +167,16 @@ fun WorkoutEditorScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
         ) {
             item {
                 OutlinedTextField(name, { name = it }, label = { Text("Nome do treino") }, modifier = Modifier.fillMaxWidth())
+            }
+            // Prévia do desenho do treino, atualizada enquanto edita os blocos.
+            val preview = blocks.mapNotNull { it.toBlock() }
+            if (preview.isNotEmpty()) item {
+                val plan = WorkoutPlan(name, preview)
+                Column {
+                    WorkoutShape(plan, app.prefs.profile.value.ftp, Modifier.fillMaxWidth().height(56.dp))
+                    Text("${fmtTime(plan.totalSec)} · ${preview.size} blocos", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             itemsIndexed(blocks) { i, b ->
                 Card {
