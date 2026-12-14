@@ -119,6 +119,8 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
             }
         }
     }
+    // Momentos bons do treino (sequência na zona, fim de bloco, metade...) por cima da tela.
+    RideMomentsOverlay(live)
     // Contagem regressiva por cima de tudo (vale também para a cena do tablet deitado).
     live.countdown?.let { CountdownOverlay(it) }
     }
