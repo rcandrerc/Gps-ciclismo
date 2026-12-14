@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.MonitorWeight
 import br.com.gpsciclismo.core.WeightLog
@@ -207,8 +208,8 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
             }
         }
 
-        // Nível, XP, semanas seguidas e recordes (toque abre o histórico).
-        ProgressCard(app) { nav.navigate("history") }
+        // Nível, XP, semanas seguidas e recordes (toque abre os relatórios).
+        ProgressCard(app) { nav.navigate("reports") }
 
         // Lembrete do hábito de se pesar no dia do treino (registro com foto fica na tela Peso).
         val weighedToday = WeightLog.sameDay(lastWeight?.measuredAt, System.currentTimeMillis())
@@ -252,6 +253,7 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HomeTile("Sensores", Icons.Filled.Bluetooth, Modifier.weight(1f)) { nav.navigate("sensors") }
             HomeTile("Histórico", Icons.Filled.History, Modifier.weight(1f)) { nav.navigate("history") }
+            HomeTile("Relatórios", Icons.Filled.Insights, Modifier.weight(1f)) { nav.navigate("reports") }
             HomeTile("Peso", Icons.Filled.MonitorWeight, Modifier.weight(1f)) { nav.navigate("weights") }
             HomeTile("Perfil", Icons.Filled.Person, Modifier.weight(1f)) { nav.navigate("profile") }
         }
