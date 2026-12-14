@@ -105,7 +105,7 @@ fun HistoryScreen(app: GpsCiclismoApp, nav: NavController) {
 }
 
 @Composable
-fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
+fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onOpenRide: (Long) -> Unit = {}, onBack: () -> Unit) {
     var ride by remember { mutableStateOf<RideEntity?>(null) }
     var points by remember { mutableStateOf<List<RidePointEntity>>(emptyList()) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -142,6 +142,7 @@ fun RideDetailScreen(app: GpsCiclismoApp, id: Long, onBack: () -> Unit) {
             val ftpUsed = r.ftpUsed ?: app.prefs.profile.value.ftp
             RideTimelineCard(points, ftpUsed, r.elapsedSec)
             ZoneTimeCard(points, ftpUsed)
+            CompareCard(app, r, onOpenRide)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Metric("Distância", fmtKm(r.distanceM), "km", Modifier.weight(1f))
                 Metric("Tempo", fmtTime(r.elapsedSec), "em movimento ${fmtTime(r.movingSec)}", Modifier.weight(1f))
