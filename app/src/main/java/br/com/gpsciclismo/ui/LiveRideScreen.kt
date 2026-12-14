@@ -108,7 +108,7 @@ fun LiveRideScreen(app: GpsCiclismoApp, nav: NavController) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RideHeader(app, live, scene) { setScene(!scene) }
-                if (scene) SceneBanner(live, track, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
+                if (scene) SceneBanner(live, track, Modifier.fillMaxWidth().aspectRatio(16f / 10f), app.prefs.scene3d) { app.prefs.scene3d = it }
                 TimeStrip(app, live)
                 PowerPanel(live, numberSize = if (roomy) 96 else 72)
                 IntensityControls(app, live)

@@ -25,6 +25,10 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,7 +76,8 @@ fun SceneRideView(
         val density = LocalDensity.current
         fun ts(f: Float): TextUnit = with(density) { (u * f).toSp() }
 
-        RideScene(live, track, Modifier.fillMaxSize())
+        var threeD by remember { mutableStateOf(app.prefs.scene3d) }
+        if (threeD) RideScene3D(live, track, Modifier.fillMaxSize()) else RideScene(live, track, Modifier.fillMaxSize())
 
         Column(Modifier.fillMaxSize().padding(u * 2.2f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(u * 1.6f), verticalAlignment = Alignment.Top) {
@@ -100,6 +105,9 @@ fun SceneRideView(
                     if (live.ergOn) "ERG ligado" else "ERG desligado", h, fs, Modifier.weight(1.3f),
                     fg = if (live.ergOn) Green else Ink,
                 ) { app.recorder.toggleErg() }
+                PillBtn(if (threeD) "2D" else "3D", h, fs, Modifier.weight(0.7f)) {
+                    threeD = !threeD; app.prefs.scene3d = threeD
+                }
                 PillBtn("Painel", h, fs, Modifier.weight(1.1f), icon = Icons.Filled.Dashboard, onClick = onShowPanel)
                 PillBtn("Finalizar", h, fs, Modifier.weight(1.3f), icon = Icons.Filled.Stop, bg = Red, fg = Color.White, onClick = onStop)
             }
@@ -131,11 +139,13 @@ private fun PillBtn(
 
 /** No celular em pé: a cena num quadro no topo da tela, com o tempo que falta do bloco. */
 @Composable
-fun SceneBanner(live: LiveRide, track: SceneTrack, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(16.dp))) {
+fun SceneBanner(live: LiveRide, track: SceneTrack, modifier: Modifier = Modifier, start3d: Boolean = true, on3dChange: (Boolean) -> Unit = {}) {
+    var threeD by remember { mutableStateOf(start3d) }
+    // toque na cena troca entre 3D e 2D
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(16.dp)).clickable { threeD = !threeD; on3dChange(threeD) }) {
         val u = maxWidth / 100f
         val density = LocalDensity.current
-        RideScene(live, track, Modifier.fillMaxSize())
+        if (threeD) RideScene3D(live, track, Modifier.fillMaxSize()) else RideScene(live, track, Modifier.fillMaxSize())
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.End) {
             live.coach?.takeIf { it.status != PowerCoach.Status.FINISHED && live.workout != null }?.let { c ->
                 Glass(u) { Text("faltam ${fmtClock(c.blockRemainingSec)}", color = Ink, fontFamily = Condensed,
