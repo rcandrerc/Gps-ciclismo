@@ -208,6 +208,9 @@ fun HomeScreen(app: GpsCiclismoApp, nav: NavController) {
             }
         }
 
+        // Treino do plano para hoje, com botão de começar (só lê o calendário).
+        TodayWorkoutCard(app, onStart = { start(it) }, onOpenCalendar = { nav.navigate("calendar") })
+
         // Nível, XP, semanas seguidas e recordes (toque abre os relatórios).
         ProgressCard(app) { nav.navigate("reports") }
 
