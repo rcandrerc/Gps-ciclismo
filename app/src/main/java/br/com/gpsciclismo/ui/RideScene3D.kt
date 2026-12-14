@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -218,9 +219,13 @@ private class Road3DPainter(private val measurer: TextMeasurer) {
                 val kg = focal / gz
                 val gy = horizon + (camY - elevation(w0 + gz)) * kg
                 val gxRoad = interpX(gz, W)
-                rider(gxRoad - 0.42f * kg, gy, kg, sim.ghostCrank, sim.ghostPosture, 0f, ghost = true)
+                val gx = (gxRoad - W / 2) / kg - 0.42f
+                drawIntoCanvas {
+                    riderModel.draw(it.nativeCanvas, sim.ghostCrank, sim.ghostPosture, -w0 / WHEEL_R, gx, elevation(w0 + gz), gz,
+                        MODEL_SCALE, 0f, camY, focal, W / 2, horizon, alpha = 90)
+                }
                 val lbl = text("ALVO", 15f * density, FontWeight.Bold, Color.White.copy(alpha = 0.8f))
-                drawText(lbl, topLeft = Offset(gxRoad - 0.42f * kg - lbl.size.width / 2f, gy - 1.45f * kg - lbl.size.height))
+                drawText(lbl, topLeft = Offset(W / 2 + gx * kg - lbl.size.width / 2f, gy - 1.55f * kg - lbl.size.height))
             }
         }
         // sombra + aura verde na zona
@@ -229,7 +234,16 @@ private class Road3DPainter(private val measurer: TextMeasurer) {
             Brush.radialGradient(listOf(Green.copy(alpha = 0.45f * zoneGlow), Color.Transparent), Offset(rx, ry), 0.45f * kR),
             Offset(rx - 0.45f * kR, ry - 0.12f * kR), Size(0.9f * kR, 0.24f * kR),
         )
-        rider(rx, ry, kR, sim.crank, sim.posture, sim.effort, ghost = false)
+        // sombra embaixo da bicicleta, da roda de trás até a da frente
+        val gyR = horizon + (camY - elevation(w0 + RIDER_Z)) * focal / (RIDER_Z - 0.45f * MODEL_SCALE)
+        val gyF = horizon + (camY - elevation(w0 + RIDER_Z)) * focal / (RIDER_Z + 0.65f * MODEL_SCALE)
+        drawOval(Color.Black.copy(alpha = 0.30f), Offset(rx - 0.14f * kR, gyF), Size(0.28f * kR, max(gyR - gyF, 4f)))
+        drawIntoCanvas {
+            // balanço lateral quando a força sobe (pedalando em pé)
+            val rock = sin(sim.crank) * 2.2f * sim.effort
+            riderModel.draw(it.nativeCanvas, sim.crank, sim.posture, -w0 / WHEEL_R, 0.30f, elevation(w0 + RIDER_Z), RIDER_Z,
+                MODEL_SCALE, -(lean + rock), camY, focal, W / 2, horizon)
+        }
 
         speedLines(sim, W, H, horizon)
     }
@@ -327,114 +341,7 @@ private class Road3DPainter(private val measurer: TextMeasurer) {
         }
     }
 
-    /** Membro afinando de [wa] para [wb] (pontas redondas). */
-    private fun DrawScope.limb(a: Offset, b: Offset, wa: Float, wb: Float, c: Color) {
-        val dx = b.x - a.x; val dy = b.y - a.y
-        val l = max(kotlin.math.hypot(dx, dy), 0.001f)
-        val nx = -dy / l; val ny = dx / l
-        path.reset()
-        path.moveTo(a.x + nx * wa / 2, a.y + ny * wa / 2); path.lineTo(b.x + nx * wb / 2, b.y + ny * wb / 2)
-        path.lineTo(b.x - nx * wb / 2, b.y - ny * wb / 2); path.lineTo(a.x - nx * wa / 2, a.y - ny * wa / 2); path.close()
-        drawPath(path, c)
-        drawCircle(c, wa / 2, a); drawCircle(c, wb / 2, b)
-    }
-
-    /**
-     * Ciclista visto de trás e de cima: costas em V com listras, braços indo ao guidão,
-     * pernas subindo e descendo na cadência, capacete oval com luz traseira.
-     * [k] = pixels por unidade do mundo naquela profundidade. O fantasma é desenhado
-     * numa camada transparente única (não mancha onde as partes se cruzam).
-     */
-    private fun DrawScope.rider(x: Float, y0: Float, kIn: Float, crank: Float, posture: Float, effort: Float, ghost: Boolean) {
-        val k = kIn * RIDER_SCALE
-        val y = y0
-        if (ghost) drawIntoCanvas {
-            it.saveLayer(Rect(x - 0.4f * k, y - 1.2f * k, x + 0.4f * k, y + 0.1f * k), ghostPaint)
-        } else drawOval(Color.Black.copy(alpha = 0.32f), Offset(x - 0.22f * k, y - 0.045f * k), Size(0.44f * k, 0.09f * k))
-        val pal = if (ghost) GhostPal else SolidPal
-        val sway = sin(crank) * 0.02f * k * effort
-        fun p(u: Float, v: Float) = Offset(x + u * k, y + v * k)
-        withTransform({ rotate(lean * (if (ghost) 0.5f else 1f) + sin(crank) * 2f * effort, Offset(x, y)) }) {
-            val q = posture.coerceIn(0f, 1f)
-            val back = 0.28f + 0.08f * q
-            val hip = -0.50f; val wy = hip - 0.02f; val sy = wy - back
-            val hb = sy - 0.05f
-            // roda dianteira (mais à frente: aparece acima do guidão) e guidão, atrás do corpo
-            drawRoundRect(pal.tire, Offset(x - 0.02f * k, y + (hb - 0.15f) * k), Size(0.04f * k, 0.19f * k), CornerRadius(0.02f * k))
-            limb(p(-0.15f, hb), p(0.15f, hb), 0.03f * k, 0.03f * k, pal.bar)
-            // roda traseira
-            drawRoundRect(pal.tire, Offset(x - 0.03f * k, y - 0.40f * k), Size(0.06f * k, 0.40f * k), CornerRadius(0.03f * k))
-            drawRoundRect(pal.rim, Offset(x - 0.011f * k, y - 0.36f * k), Size(0.022f * k, 0.32f * k), CornerRadius(0.011f * k))
-            // pernas (o pé que está embaixo fica mais claro, o de cima mais na sombra)
-            for (side in intArrayOf(-1, 1)) {
-                val sd = side.toFloat()
-                val s = sin(crank + if (side < 0) 0f else PI.toFloat())
-                val foot = Offset(sd * 0.075f, -0.20f + 0.10f * s)
-                val knee = Offset(sd * 0.115f, -0.37f + 0.05f * s)
-                val skin = if (s > 0) pal.skin2 else pal.skin
-                limb(p(knee.x, knee.y), p(foot.x, foot.y - 0.05f), 0.072f * k, 0.05f * k, skin)
-                limb(p(foot.x, foot.y - 0.06f), p(foot.x, foot.y - 0.02f), 0.05f * k, 0.05f * k, pal.sock)
-                drawRoundRect(pal.shoe, p(foot.x - 0.035f, foot.y - 0.03f), Size(0.07f * k, 0.06f * k), CornerRadius(0.02f * k))
-                limb(p(sd * 0.06f + sway / k, hip), p(knee.x, knee.y), 0.11f * k, 0.08f * k, pal.bib)
-            }
-            drawOval(pal.bib, p(-0.12f + sway / k, hip - 0.06f), Size(0.24f * k, 0.11f * k))
-            // costas em V com ombros arredondados
-            val ox = sway / k
-            fun pp(u: Float, v: Float) = p(u + ox, v)
-            path.reset()
-            pp(-0.11f, wy).let { path.moveTo(it.x, it.y) }
-            fun qd(cu: Float, cv: Float, u: Float, v: Float) { val c = pp(cu, cv); val e = pp(u, v); path.quadraticBezierTo(c.x, c.y, e.x, e.y) }
-            qd(-0.15f, wy - back * 0.6f, -0.17f, sy + 0.05f)
-            qd(-0.17f, sy - 0.01f, -0.10f, sy - 0.02f)
-            qd(0f, sy - 0.04f, 0.10f, sy - 0.02f)
-            qd(0.17f, sy - 0.01f, 0.17f, sy + 0.05f)
-            qd(0.15f, wy - back * 0.6f, 0.11f, wy)
-            path.close()
-            drawPath(path, pal.jersey)
-            if (!ghost) {
-                // luz no meio das costas
-                path.reset()
-                pp(-0.05f, wy - 0.01f).let { path.moveTo(it.x, it.y) }
-                qd(-0.08f, wy - back * 0.5f, -0.05f, sy)
-                pp(0.05f, sy).let { path.lineTo(it.x, it.y) }
-                qd(0.08f, wy - back * 0.5f, 0.05f, wy - 0.01f)
-                path.close()
-                drawPath(path, JerseyLight)
-                // listras branca e coral acompanhando a curva das costas
-                val yy = wy - back * 0.45f
-                path.reset(); pp(-0.155f, yy + 0.01f).let { path.moveTo(it.x, it.y) }; qd(0f, yy - 0.02f, 0.155f, yy + 0.01f)
-                drawPath(path, Color.White, style = Stroke(0.028f * k))
-                path.reset(); pp(-0.15f, yy + 0.04f).let { path.moveTo(it.x, it.y) }; qd(0f, yy + 0.01f, 0.15f, yy + 0.04f)
-                drawPath(path, Coral3D, style = Stroke(0.014f * k))
-                drawRoundRect(JerseyDark, pp(-0.10f, wy - 0.05f), Size(0.20f * k, 0.05f * k), CornerRadius(0.015f * k))
-            }
-            // braços: manga, antebraço e luva no guidão
-            for (side in intArrayOf(-1, 1)) {
-                val sd = side.toFloat()
-                val sh = pp(sd * 0.15f, sy + 0.03f); val el = pp(sd * 0.20f, sy - 0.005f); val hd = p(sd * 0.15f, hb)
-                limb(sh, el, 0.075f * k, 0.06f * k, pal.jersey)
-                limb(el, hd, 0.052f * k, 0.045f * k, pal.skin)
-                drawCircle(pal.bib, 0.028f * k, hd)
-            }
-            // nuca e capacete oval (visto de cima)
-            val hy = sy - 0.03f + 0.02f * q
-            drawOval(pal.skin, pp(-0.04f, hy - 0.03f), Size(0.08f * k, 0.07f * k))
-            drawOval(pal.helmet, pp(-0.085f, hy - 0.19f), Size(0.17f * k, 0.20f * k))
-            if (!ghost) {
-                limb(pp(0f, hy - 0.18f), pp(0f, hy), 0.035f * k, 0.03f * k, Jersey3D)
-                for (u in floatArrayOf(-0.05f, 0.05f)) limb(pp(u, hy - 0.14f), pp(u, hy - 0.05f), 0.018f * k, 0.016f * k, Color(0xFF2A2F3B))
-                drawRoundRect(Color(0xFFFF3B30), pp(-0.03f, hy - 0.015f), Size(0.06f * k, 0.023f * k), CornerRadius(0.01f * k))
-            }
-        }
-        if (ghost) drawIntoCanvas { it.restore() }
-    }
-
-    private class Pal(
-        val tire: Color, val rim: Color, val bar: Color, val skin: Color, val skin2: Color, val sock: Color,
-        val shoe: Color, val bib: Color, val jersey: Color, val helmet: Color,
-    )
-
-    private val ghostPaint = androidx.compose.ui.graphics.Paint().apply { alpha = 0.35f }
+    private val riderModel = RiderRenderer()
 
     /** Riscos de velocidade saindo do horizonte quando a potência sobe. */
     private fun DrawScope.speedLines(sim: SceneSim, W: Float, H: Float, horizon: Float) {
@@ -469,16 +376,6 @@ private class Road3DPainter(private val measurer: TextMeasurer) {
 
     private fun wrap(v: Float, m: Float) = ((v % m) + m) % m
 
-    private val SolidPal = Pal(
-        tire = Color(0xFF111318), rim = Color(0xFF444B5C), bar = Color(0xFF22262F), skin = Color(0xFFEDB48C),
-        skin2 = Color(0xFFCF8F66), sock = Color(0xFFF4F4F4), shoe = Coral3D, bib = Color(0xFF1B1E27),
-        jersey = Jersey3D, helmet = Color(0xFFF7F7F7),
-    )
-    private val GhostPal = run {
-        val g = Color.White; val f = Color(0xFFC9D2E2)
-        Pal(f, f, f, g, f, g, g, f, g, g)
-    }
-
     companion object {
         const val N = 90                // segmentos desenhados
         const val SEG = 0.5f            // comprimento de um segmento (unidades do mundo)
@@ -490,8 +387,10 @@ private class Road3DPainter(private val measurer: TextMeasurer) {
         /** Quanto do treino cabe à frente: profundidade por segundo de treino (placas chegando). */
         const val Z_PER_SEC = 0.6f
         val FOG = Color(0xFF8A7C93)
-        /** Tamanho do ciclista em relação à estrada (um pouco maior que o real, para aparecer bem). */
-        const val RIDER_SCALE = 1.25f
+        /** Unidades do mundo por metro do modelo do ciclista. */
+        const val MODEL_SCALE = 1.1f
+        /** Raio da roda no mundo (para girar a marca do aro com a distância). */
+        const val WHEEL_R = 0.34f * MODEL_SCALE
         val Jersey3D = Color(0xFF2BB8AA)
         val JerseyLight = Color(0xFF45D3C5)
         val JerseyDark = Color(0xFF1E9387)
