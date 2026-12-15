@@ -203,6 +203,7 @@ fun ReportsScreen(app: GpsCiclismoApp, nav: NavController) {
                     labelEvery = if (monthly) 2 else 3)
             }
 
+            FitnessChartCard(app)
             BadgesCard(app)
 
             // FTP
