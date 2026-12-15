@@ -45,7 +45,7 @@ private fun stateColor(s: Fitness.State): Color = when (s) {
 }
 
 @Composable
-private fun rememberFitness(app: GpsCiclismoApp): List<Fitness.Day> {
+internal fun rememberFitness(app: GpsCiclismoApp): List<Fitness.Day> {
     val flow = remember { app.db.rides().rides() }
     val rides by flow.collectAsStateWithLifecycle(emptyList())
     val today = LocalDate.now()
