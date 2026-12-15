@@ -212,7 +212,7 @@ fun CelebrationOverlay(cel: Achievements.Celebration, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                if (cel.records.isNotEmpty()) "NOVO RECORDE!" else if (cel.leveledUp) "SUBIU DE NÍVEL!" else "TREINO CONCLUÍDO!",
+                if (cel.records.isNotEmpty()) "NOVO RECORDE!" else if (cel.leveledUp) "SUBIU DE NÍVEL!" else if (cel.newBadges.isNotEmpty()) "MEDALHA NOVA!" else "TREINO CONCLUÍDO!",
                 color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
                 fontFamily = Condensed,
             )
@@ -241,6 +241,20 @@ fun CelebrationOverlay(cel: Achievements.Celebration, onDismiss: () -> Unit) {
                             color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
                     }
                     Text("${h.watts} W", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Black, style = Tabular)
+                }
+            }
+            for (b in cel.newBadges) {
+                Row(
+                    Modifier.fillMaxWidth().background(Gold.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                        .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(b.emoji, fontSize = 30.sp)
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text("Medalha nova: ${b.title}", color = Gold, style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text(b.how, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
             if (cel.weekStreak > 0) Row(verticalAlignment = Alignment.CenterVertically) {

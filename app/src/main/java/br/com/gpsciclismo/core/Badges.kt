@@ -50,6 +50,12 @@ object Badges {
         )
     }
 
+    /** Medalhas que [ride] fez ganhar (comparando com os treinos sem ele). */
+    fun newlyEarned(rides: List<Ride>, ride: Ride): List<Badge> {
+        val before = all(rides - ride).filter { it.earned }.map { it.badge.id }.toSet()
+        return all(rides).filter { it.earned && it.badge.id !in before }.map { it.badge }
+    }
+
     /** Maior sequência de semanas seguidas com treino (fica ganha mesmo se a sequência quebrar). */
     fun bestWeekStreak(days: Collection<LocalDate>): Int {
         val weeks = days.map { it.with(DayOfWeek.MONDAY) }.toSortedSet()

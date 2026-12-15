@@ -155,6 +155,8 @@ object Achievements {
         val records: List<RecordHit>,
         val weekStreak: Int,
         val stars: Int?,
+        /** Medalhas ganhas com este treino. */
+        val newBadges: List<Badges.Badge> = emptyList(),
     ) {
         val leveledUp: Boolean get() = after.level > before.level
     }

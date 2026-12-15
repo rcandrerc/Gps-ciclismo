@@ -36,4 +36,11 @@ class BadgesTest {
         val days = listOf(m, m.plusWeeks(1), m.plusWeeks(2), m.plusWeeks(5), m.plusWeeks(6))
         assertEquals(3, Badges.bestWeekStreak(days))
     }
+
+    @Test fun newlyEarnedOnlyNew() {
+        val a = r(LocalDate.of(2026, 12, 1), 30, 10.0)
+        val b = r(LocalDate.of(2026, 12, 2), 130, 10.0)
+        val ids = Badges.newlyEarned(listOf(a, b), b).map { it.id }
+        assertEquals(listOf("hour2"), ids) // "first" já tinha sido ganha com o treino a
+    }
 }
