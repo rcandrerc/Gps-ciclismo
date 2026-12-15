@@ -29,9 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.gpsciclismo.GpsCiclismoApp
 import br.com.gpsciclismo.core.Badges
-import br.com.gpsciclismo.data.localDate
-import java.time.Instant
-import java.time.ZoneId
+import br.com.gpsciclismo.data.toBadgeRide
 
 private val BadgeGold = Color(0xFFFFC94D)
 
@@ -41,12 +39,7 @@ fun BadgesCard(app: GpsCiclismoApp) {
     val flow = remember { app.db.rides().rides() }
     val rides by flow.collectAsStateWithLifecycle(emptyList())
     val list = remember(rides) {
-        Badges.all(rides.map {
-            Badges.Ride(
-                it.localDate(), it.elapsedSec, it.distanceM, it.tss, it.adherencePct, it.testAvgPower != null,
-                Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).hour,
-            )
-        }).sortedByDescending { if (it.earned) 2f else it.progress }
+        Badges.all(rides.map { it.toBadgeRide() }).sortedByDescending { if (it.earned) 2f else it.progress }
     }
     val cs = MaterialTheme.colorScheme
     Card(Modifier.fillMaxWidth(), colors = cardColors()) {

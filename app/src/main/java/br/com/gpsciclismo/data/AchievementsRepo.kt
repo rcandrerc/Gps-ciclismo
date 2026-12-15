@@ -2,6 +2,7 @@ package br.com.gpsciclismo.data
 
 import android.content.Context
 import br.com.gpsciclismo.core.Achievements
+import br.com.gpsciclismo.core.Badges
 import br.com.gpsciclismo.core.WorkoutScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,11 @@ import java.time.ZoneId
 fun RideEntity.toRideXp() = Achievements.RideXp(
     elapsedSec = elapsedSec, tss = tss, adherencePct = adherencePct, distanceM = distanceM,
     ftpTest = testAvgPower != null,
+)
+
+fun RideEntity.toBadgeRide() = Badges.Ride(
+    localDate(), elapsedSec, distanceM, tss, adherencePct, testAvgPower != null,
+    Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).hour,
 )
 
 fun RideEntity.localDate(): LocalDate = Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -71,6 +77,10 @@ class AchievementsRepo(context: Context, private val db: AppDatabase) {
             records = hits,
             weekStreak = Achievements.weekStreak(days, LocalDate.now()),
             stars = ride.adherencePct?.let { WorkoutScore.stars(it) },
+            newBadges = runCatching {
+                val mine = ride.toBadgeRide()
+                Badges.newlyEarned(all.filter { it.id != ride.id }.map { it.toBadgeRide() } + mine, mine)
+            }.getOrDefault(emptyList()),
         ).also { _celebration.value = it }
     }
 
