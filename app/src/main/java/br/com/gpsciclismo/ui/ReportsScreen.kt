@@ -203,6 +203,8 @@ fun ReportsScreen(app: GpsCiclismoApp, nav: NavController) {
                     labelEvery = if (monthly) 2 else 3)
             }
 
+            FitnessChartCard(app)
+
             // FTP
             val ftp = remember(rows) { Reports.ftpHistory(rows) }
             if (ftp.size >= 2) ChartCard("Evolução do FTP") {
