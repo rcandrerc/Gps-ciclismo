@@ -204,6 +204,7 @@ fun ReportsScreen(app: GpsCiclismoApp, nav: NavController) {
             }
 
             FitnessChartCard(app)
+            BadgesCard(app)
 
             // FTP
             val ftp = remember(rows) { Reports.ftpHistory(rows) }
