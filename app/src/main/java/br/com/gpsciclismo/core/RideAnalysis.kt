@@ -34,4 +34,20 @@ object RideAnalysis {
         }
         return out
     }
+
+    /**
+     * Subida acumulada em metros. Ignora oscilações menores que [threshold] (ruído do GPS/barômetro):
+     * só conta quando sobe [threshold] acima do último ponto baixo.
+     */
+    fun elevationGain(alts: List<Double?>, threshold: Double = 3.0): Int {
+        var gain = 0.0
+        var base: Double? = null
+        for (a in alts) {
+            if (a == null) continue
+            val b = base
+            if (b == null || a < b) base = a
+            else if (a - b >= threshold) { gain += a - b; base = a }
+        }
+        return gain.toInt()
+    }
 }

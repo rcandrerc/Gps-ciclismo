@@ -52,6 +52,7 @@ private enum class Series(val label: String, val unit: String, val color: Color)
     HR("FC", "bpm", Color(0xFFFF5C5C)),
     CAD("Cadência", "rpm", Color(0xFF6CB8FF)),
     SPEED("Velocidade", "km/h", Color(0xFF3DDC97)),
+    ALT("Altimetria", "m", Color(0xFFC9A27A)),
 }
 
 /**
@@ -68,6 +69,10 @@ fun RideTimelineCard(points: List<RidePointEntity>, ftp: Int, durationSec: Int) 
                 Series.HR -> points.any { (it.heartRate ?: 0) > 0 }
                 Series.CAD -> points.any { (it.cadence ?: 0) > 0 }
                 Series.SPEED -> points.any { (it.speedKmh ?: 0.0) > 1.0 }
+                Series.ALT -> points.count { it.altitude != null } > points.size / 2 && run {
+                    val alts = points.mapNotNull { it.altitude }
+                    alts.max() - alts.min() >= 10.0
+                }
             }
         }
     }
@@ -80,6 +85,7 @@ fun RideTimelineCard(points: List<RidePointEntity>, ftp: Int, durationSec: Int) 
             Series.HR -> points.map { it.heartRate?.takeIf { h -> h > 0 } }
             Series.CAD -> points.map { it.cadence?.takeIf { c -> c > 0 } }
             Series.SPEED -> points.map { it.speedKmh?.toInt() }
+            Series.ALT -> points.map { it.altitude?.toInt() }
         }
         RideAnalysis.downsample(raw, 160)
     }
@@ -101,9 +107,15 @@ fun RideTimelineCard(points: List<RidePointEntity>, ftp: Int, durationSec: Int) 
                 val w = size.width - padL; val h = size.height - padB - padT
                 var maxV = 1f
                 for (v in data) if (!v.isNaN() && v > maxV) maxV = v
+                // Altimetria não começa no zero: o gráfico vai do ponto mais baixo ao mais alto.
+                var minV = 0f
+                if (series == Series.ALT) {
+                    minV = data.filter { !it.isNaN() }.minOrNull() ?: 0f
+                    minV -= (maxV - minV) * 0.1f
+                }
                 if (series == Series.POWER && ftp > 0) maxV = max(maxV, ftp * 1.25f)
-                maxV *= 1.08f
-                fun py(v: Float) = padT + h * (1 - v / maxV)
+                maxV = if (series == Series.ALT) maxV + (maxV - minV) * 0.08f else maxV * 1.08f
+                fun py(v: Float) = padT + h * (1 - (v - minV) / (maxV - minV))
                 val small = TextStyle(fontSize = 10.sp, color = muted)
                 // faixas das zonas ao fundo (só na potência)
                 if (series == Series.POWER && ftp > 0) {
@@ -119,7 +131,7 @@ fun RideTimelineCard(points: List<RidePointEntity>, ftp: Int, durationSec: Int) 
                     drawText(t, topLeft = Offset(size.width - t.size.width, fy - t.size.height))
                 }
                 for (k in 0..2) {
-                    val yv = maxV * k / 2
+                    val yv = minV + (maxV - minV) * k / 2
                     val t = measurer.measure("${yv.toInt()}", small)
                     drawText(t, topLeft = Offset(0f, py(yv) - t.size.height / 2))
                 }
@@ -152,7 +164,11 @@ fun RideTimelineCard(points: List<RidePointEntity>, ftp: Int, durationSec: Int) 
                 }
             }
             val valid = data.filter { !it.isNaN() }
-            if (valid.isNotEmpty()) Text(
+            if (series == Series.ALT) {
+                val gain = remember(points) { RideAnalysis.elevationGain(points.map { it.altitude }) }
+                val top = points.mapNotNull { it.altitude }.maxOrNull()?.toInt() ?: 0
+                Text("Subida total $gain m · ponto mais alto $top m", style = MaterialTheme.typography.bodySmall, color = muted)
+            } else if (valid.isNotEmpty()) Text(
                 "Média ${valid.average().toInt()} ${series.unit} · máxima ${valid.max().toInt()} ${series.unit} (média de cada trecho)",
                 style = MaterialTheme.typography.bodySmall, color = muted,
             )
