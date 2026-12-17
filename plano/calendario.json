@@ -1,6 +1,6 @@
 {
  "name": "Bloco até o teste de FTP (28/11 a 23/12)",
- "updated": "2026-12-07",
+ "updated": "2026-12-17",
  "days": [
   {
    "date": "2026-11-25",
@@ -2422,9 +2422,14 @@
   },
   {
    "date": "2026-12-16",
+   "title": "Treino perdido: sem treino",
+   "notes": "Não deu para treinar. O limiar passou para quinta 17."
+  },
+  {
+   "date": "2026-12-17",
    "title": "Limiar contínuo: 12 min, 30/30 e escada final (48 min)",
    "where": "rolo",
-   "notes": "Primeiro treino depois da viagem (era da terça 15). Bloco 1: 12 min a 195 W mudando a cadência (85, 95, 90 rpm). Bloco 2: 6x 30 s a 240 W em 100 rpm. Bloco 3: força 3 min a 180 W em 65 rpm. Bloco 4: escada 200/210/215 W (90 s cada).",
+   "notes": "Primeiro treino depois da viagem (era da quarta 16, que ficou sem treino). Bloco 1: 12 min a 195 W mudando a cadência (85, 95, 90 rpm). Bloco 2: 6x 30 s a 240 W em 100 rpm. Bloco 3: força 3 min a 180 W em 65 rpm. Bloco 4: escada 200/210/215 W (90 s cada).",
    "workout": {
     "name": "Limiar contínuo: 12 min, 30/30 e escada final (48 min)",
     "blocks": [
@@ -2674,10 +2679,10 @@
    }
   },
   {
-   "date": "2026-12-17",
+   "date": "2026-12-18",
    "title": "Z2 solto: recuperação com cadência variada (41 min)",
    "where": "rolo",
-   "notes": "Recuperação ativa entre os dois treinos fortes (era da segunda 14). Z2 a 135-145 W com cadência mudando de 85 a 100 rpm. Sem nada forte.",
+   "notes": "Recuperação ativa no último dia de carga (era da quinta 17; o sweet spot e força saiu). Z2 a 135-145 W com cadência mudando de 85 a 100 rpm. Sem nada forte.",
    "workout": {
     "name": "Z2 solto: recuperação com cadência variada (41 min)",
     "blocks": [
@@ -2739,210 +2744,6 @@
        "watts": 140
       },
       "cadence": 100
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 125
-      },
-      "cadence": 85
-     },
-     {
-      "durationSec": 120,
-      "target": {
-       "type": "zone",
-       "zone": 1
-      },
-      "cadence": 85
-     }
-    ]
-   }
-  },
-  {
-   "date": "2026-12-18",
-   "title": "Sweet spot e força: último treino de carga (44 min)",
-   "where": "rolo",
-   "notes": "Último treino de carga, um pouco mais contido. Bloco 1: força 6 min a 172 W em 65 rpm. Bloco 2: sweet spot 8 min a 186 W com 30 s a 220 W no meio. Bloco 3: 4x 40 s a 230 W / 20 s leve. Bloco 4: 3 min a 195 W.",
-   "workout": {
-    "name": "Sweet spot e força: último treino de carga (44 min)",
-    "blocks": [
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "zone",
-       "zone": 1
-      },
-      "note": "Último treino de carga antes da descarga.",
-      "cadence": 85
-     },
-     {
-      "durationSec": 240,
-      "target": {
-       "type": "watts",
-       "watts": 135
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 60,
-      "target": {
-       "type": "watts",
-       "watts": 165
-      },
-      "cadence": 95
-     },
-     {
-      "durationSec": 30,
-      "target": {
-       "type": "watts",
-       "watts": 215
-      },
-      "note": "Só para abrir as pernas.",
-      "cadence": 100
-     },
-     {
-      "durationSec": 90,
-      "target": {
-       "type": "watts",
-       "watts": 130
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 360,
-      "target": {
-       "type": "watts",
-       "watts": 172
-      },
-      "note": "Bloco um, força. Cadência baixa.",
-      "cadence": 65
-     },
-     {
-      "durationSec": 150,
-      "target": {
-       "type": "watts",
-       "watts": 130
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 225,
-      "target": {
-       "type": "watts",
-       "watts": 186
-      },
-      "note": "Bloco dois, sweet spot com um surto no meio.",
-      "cadence": 90
-     },
-     {
-      "durationSec": 30,
-      "target": {
-       "type": "watts",
-       "watts": 220
-      },
-      "note": "Surto curto.",
-      "cadence": 100
-     },
-     {
-      "durationSec": 225,
-      "target": {
-       "type": "watts",
-       "watts": 186
-      },
-      "note": "Volta para o sweet spot.",
-      "cadence": 90
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 130
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 40,
-      "target": {
-       "type": "watts",
-       "watts": 230
-      },
-      "note": "Bloco três, quarenta por vinte.",
-      "cadence": 100
-     },
-     {
-      "durationSec": 20,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 40,
-      "target": {
-       "type": "watts",
-       "watts": 230
-      },
-      "cadence": 100
-     },
-     {
-      "durationSec": 20,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 40,
-      "target": {
-       "type": "watts",
-       "watts": 230
-      },
-      "cadence": 100
-     },
-     {
-      "durationSec": 20,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 40,
-      "target": {
-       "type": "watts",
-       "watts": 230
-      },
-      "cadence": 100
-     },
-     {
-      "durationSec": 20,
-      "target": {
-       "type": "watts",
-       "watts": 140
-      },
-      "cadence": 90
-     },
-     {
-      "durationSec": 150,
-      "target": {
-       "type": "watts",
-       "watts": 130
-      },
-      "note": "Falta só o último bloco.",
-      "cadence": 90
-     },
-     {
-      "durationSec": 180,
-      "target": {
-       "type": "watts",
-       "watts": 195
-      },
-      "note": "Bloco quatro, fecha o bloco de carga no limiar.",
-      "cadence": 90
      },
      {
       "durationSec": 180,
